@@ -46,7 +46,7 @@ function route(){
 /* تنبيهات الصلاة أثناء فتح التطبيق */
 var lastNotified = null;
 setInterval(function(){
-  if (!store.get('notif', false)) return;
+  if (!store.get('notif', true)) return;
   try {
     var times = todayTimes();
     var now = new Date();

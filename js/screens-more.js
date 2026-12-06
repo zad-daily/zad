@@ -91,7 +91,7 @@ function renderSettings(){
   var method = getMethod();
   var adhan = store.get('adhan', '1');
   var vib = store.get('vibrate', true);
-  var notif = store.get('notif', false);
+  var notif = store.get('notif', true);
   v.innerHTML = '<div class="screen-head"><h1>الإعدادات</h1></div>' +
     '<div class="card">' +
       '<label class="lbl">المدينة (لمواقيت الصلاة والقبلة)</label>' +
@@ -102,10 +102,12 @@ function renderSettings(){
         return '<option value="'+k+'"'+(k===method?' selected':'')+'>'+esc(PrayTime.methods[k].name)+'</option>';}).join('') + '</select>' +
     '</div>' +
     '<div class="card">' +
-      '<div class="tgl-row"><div><div class="tt">صوت الأذان</div><div class="ts">تسجيلات حرة الترخيص</div></div>' +
+      '<div class="tgl-row"><div><div class="tt">صوت الأذان</div></div>' +
         '<select id="st-adhan" style="width:auto;">' +
           '<option value="1"'+(adhan==='1'?' selected':'')+'>أذان عام</option>' +
           '<option value="2"'+(adhan==='2'?' selected':'')+'>أذان مسجد الحسن الثاني</option>' +
+          '<option value="3"'+(adhan==='3'?' selected':'')+'>أذان المسجد النبوي</option>' +
+          '<option value="4"'+(adhan==='4'?' selected':'')+'>أذان عاقب عزيز</option>' +
         '</select></div>' +
       '<div class="btnrow"><button class="btn ghost small" id="st-preview">▶ استماع للأذان</button></div>' +
     '</div>' +
@@ -126,9 +128,18 @@ function renderSettings(){
   };
   $('#st-method').onchange = function(){ store.set('method', this.value); toast('حُفظت'); };
   $('#st-adhan').onchange = function(){ store.set('adhan', this.value); };
-  $('#st-preview').onclick = function(){
-    var a = new Audio('assets/adhan' + store.get('adhan','1') + '.mp3');
-    a.play();
+  var prevBtn = $('#st-preview');
+  prevBtn.onclick = function(){
+    if (window._adhanPrev && !window._adhanPrev.paused){
+      window._adhanPrev.pause(); window._adhanPrev.currentTime = 0; window._adhanPrev = null;
+      prevBtn.textContent = '▶ استماع للأذان';
+      return;
+    }
+    if (window._adhanPrev){ window._adhanPrev.pause(); window._adhanPrev.currentTime = 0; }
+    window._adhanPrev = new Audio('assets/adhan' + store.get('adhan','1') + '.mp3');
+    window._adhanPrev.onended = function(){ window._adhanPrev = null; prevBtn.textContent = '▶ استماع للأذان'; };
+    window._adhanPrev.play().catch(function(){ toast('تعذر التشغيل'); });
+    prevBtn.textContent = '⏹ إيقاف';
   };
   $('#st-notif').onchange = function(){
     var on = this.checked;
@@ -153,7 +164,7 @@ function renderSources(){
     '<li><b>صحيح البخاري ومسلم:</b> نصوص الكتابين الصحيحين من قاعدة بيانات sunnah.com المفتوحة؛ المتون نصوص تراثية في الملكية العامة، والكتابان أصح كتب الحديث.</li>' +
     '<li><b>الأربعون النووية والأحاديث القدسية:</b> عبر hadith-api (الملكية العامة Unlicense) من مصادر sunnah.com.</li>' +
     '<li><b>التلاوات:</b> خدمة mp3quran.net المجانية — العفاسي وعبد الباسط والمنشاوي والحصري (حفص)، وعمر القزابري ويونس اسويلص (ورش، المغرب). التشغيل يتطلب إنترنت.</li>' +
-    '<li><b>الأذان:</b> «أذان عام» — تسجيل Beautiful adhan، رخصة CC0 (ملكية عامة، Wikimedia Commons، باسم Adam-synagda). «أذان مسجد الحسن الثاني» — تسجيل ميداني من الدار البيضاء، مرخّص برخصة المشاع الإبداعي CC BY-SA (Wikimedia Commons): يُستخدم مع النسبة إلى صاحبه Fraguando وليس في الملكية العامة.</li>' +
+    '<li><b>الأذان:</b> «أذان عام» — تسجيل Beautiful adhan، رخصة CC0 (ملكية عامة، Wikimedia Commons، باسم Adam-synagda). «أذان مسجد الحسن الثاني» — تسجيل ميداني من الدار البيضاء، مرخّص برخصة المشاع الإبداعي CC BY-SA (Wikimedia Commons): يُستخدم مع النسبة إلى صاحبه Fraguando وليس في الملكية العامة. «أذان المسجد النبوي» — تسجيل من المدينة المنورة، مرخّص برخصة المشاع الإبداعي CC BY 3.0 (FreeSound/Wikimedia Commons، باسم ejaz215). «أذان عاقب عزيز» — مرخّص برخصة المشاع الإبداعي CC BY-SA 4.0 (Wikimedia Commons، باسم Atcovi).</li>' +
     '<li><b>الأذكار والأدعية:</b> من حصن المسلم ونصوص القرآن والسنة الصحيحة.</li>' +
     '<li><b>مواقيت الصلاة:</b> تُحسب على جهازك بدون إنترنت (خوارزمية PrayTimes، ملكية عامة) بزوايا وزارة الأوقاف المغربية افتراضيًا.</li>' +
     '<li><b>الخطوط:</b> Amiri وTajawal — رخصة الخطوط المفتوحة OFL.</li>' +
