@@ -138,8 +138,12 @@ function renderSettings(){
     if (window._adhanPrev){ window._adhanPrev.pause(); window._adhanPrev.currentTime = 0; }
     window._adhanPrev = new Audio('assets/adhan' + store.get('adhan','1') + '.mp3');
     window._adhanPrev.onended = function(){ window._adhanPrev = null; prevBtn.textContent = '▶ استماع للأذان'; };
-    window._adhanPrev.play().catch(function(){ toast('تعذر التشغيل'); });
-    prevBtn.textContent = '⏹ إيقاف';
+    window._adhanPrev.play().then(function(){
+      prevBtn.textContent = '⏹ إيقاف';
+    }).catch(function(){
+      window._adhanPrev = null;
+      toast('تعذر التشغيل');
+    });
   };
   $('#st-notif').onchange = function(){
     var on = this.checked;
