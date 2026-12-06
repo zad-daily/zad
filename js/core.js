@@ -137,12 +137,14 @@ function nearestCity(lat, lng){
   });
   return best;
 }
-/* تحديد المدينة تلقائيًا من موقع الهاتف؛ عند الرفض تبقى الافتراضية والاختيار اليدوي متاح */
+/* تحديد المدينة تلقائيًا من موقع الهاتف: المواقيت تُحسب من إحداثيات GPS الدقيقة،
+   ويُعرض اسم أقرب مدينة من القائمة؛ عند الرفض تبقى الافتراضية والاختيار اليدوي متاح */
 function autoLocate(done){
   if (!navigator.geolocation){ store.set('city_chosen', true); if (done) done(false); return; }
   navigator.geolocation.getCurrentPosition(function(pos){
-    var c = nearestCity(pos.coords.latitude, pos.coords.longitude);
-    if (c) store.set('city', c);
+    var lat = pos.coords.latitude, lng = pos.coords.longitude;
+    var c = nearestCity(lat, lng);
+    store.set('city', { id: 'auto', name: c ? c.name : 'موقعي الحالي', lat: lat, lng: lng });
     store.set('city_chosen', true);
     if (done) done(true);
   }, function(){

@@ -77,6 +77,7 @@ document.addEventListener('DOMContentLoaded', function(){
     var d0 = store.load();
     delete d0.theme;
     delete d0.city_chosen;
+    delete d0.city;
     store.set('schema', 2);
   }
   $('#theme-btn').onclick = function(){

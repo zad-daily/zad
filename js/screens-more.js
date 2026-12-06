@@ -119,11 +119,9 @@ function renderSettings(){
     '</div>' +
     '<div class="card tap" onclick="location.hash=\'#/sources\'"><b>المصادر والتراخيص</b></div>';
   $('#st-city').onchange = function(){
-    var c = ZAD_CITIES.find(function(x){return x.id===this.value;});
+    var c = ZAD_CITIES.find(function(x){return x.id===this.value;}, this);
     if (c.id==='auto'){
-      navigator.geolocation.getCurrentPosition(function(pos){
-        store.set('city',{id:'auto',name:'موقعي الحالي',lat:pos.coords.latitude,lng:pos.coords.longitude}); toast('حُدّد موقعك');
-      }, function(){ toast('تعذر تحديد الموقع'); });
+      autoLocate(function(ok){ toast(ok ? 'حُدّد موقعك' : 'تعذر تحديد الموقع'); route(); });
     } else { store.set('city', c); toast('حُفظت المدينة'); }
   };
   $('#st-method').onchange = function(){ store.set('method', this.value); toast('حُفظت'); };
