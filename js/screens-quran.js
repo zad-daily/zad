@@ -1,0 +1,221 @@
+/* ===== زاد — شاشتا القرآن والرئيسية ===== */
+
+var AYAH_DAY = [
+  {t:'أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ', r:'سورة الرعد · الآية ٢٨'},
+  {t:'وَمَنْ يَتَّقِ اللَّهَ يَجْعَلْ لَهُ مَخْرَجًا وَيَرْزُقْهُ مِنْ حَيْثُ لَا يَحْتَسِبُ', r:'سورة الطلاق · ٢-٣'},
+  {t:'فَإِنَّ مَعَ الْعُسْرِ يُسْرًا إِنَّ مَعَ الْعُسْرِ يُسْرًا', r:'سورة الشرح · ٥-٦'},
+  {t:'وَقُلْ رَبِّ زِدْنِي عِلْمًا', r:'سورة طه · الآية ١١٤'},
+  {t:'إِنَّ اللَّهَ مَعَ الصَّابِرِينَ', r:'سورة البقرة · الآية ١٥٣'},
+  {t:'رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ', r:'سورة البقرة · الآية ٢٠١'},
+  {t:'وَإِذَا سَأَلَكَ عِبَادِي عَنِّي فَإِنِّي قَرِيبٌ', r:'سورة البقرة · الآية ١٨٦'},
+  {t:'لَا يُكَلِّفُ اللَّهُ نَفْسًا إِلَّا وُسْعَهَا', r:'سورة البقرة · الآية ٢٨٦'},
+  {t:'وَنَحْنُ أَقْرَبُ إِلَيْهِ مِنْ حَبْلِ الْوَرِيدِ', r:'سورة ق · الآية ١٦'},
+  {t:'قُلْ يَا عِبَادِيَ الَّذِينَ أَسْرَفُوا عَلَى أَنْفُسِهِمْ لَا تَقْنَطُوا مِنْ رَحْمَةِ اللَّهِ', r:'سورة الزمر · الآية ٥٣'},
+  {t:'وَتَوَكَّلْ عَلَى الْحَيِّ الَّذِي لَا يَمُوتُ', r:'سورة الفرقان · الآية ٥٨'},
+  {t:'إِنَّمَا يُوَفَّى الصَّابِرُونَ أَجْرَهُمْ بِغَيْرِ حِسَابٍ', r:'سورة الزمر · الآية ١٠'},
+  {t:'فَاذْكُرُونِي أَذْكُرْكُمْ وَاشْكُرُوا لِي وَلَا تَكْفُرُونِ', r:'سورة البقرة · الآية ١٥٢'},
+  {t:'وَمَا تَوْفِيقِي إِلَّا بِاللَّهِ عَلَيْهِ تَوَكَّلْتُ وَإِلَيْهِ أُنِيبُ', r:'سورة هود · الآية ٨٨'},
+  {t:'رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي', r:'سورة طه · ٢٥-٢٦'}
+];
+
+function dayOfYear(){ var n=new Date(); var s=new Date(n.getFullYear(),0,0); return Math.floor((n-s)/86400000); }
+
+/* ---------- الرئيسية ---------- */
+var homeTimer = null;
+function renderHome(){
+  var v = $('#view');
+  var now = new Date();
+  var greet = now.getHours() < 12 ? 'صباح الخير' : (now.getHours() < 18 ? 'مساء النور' : 'مساء الخير');
+  var city = getCity();
+  var times = todayTimes();
+  var np = nextPrayer(times);
+
+  var cells = ZAD_PRAYERS.map(function(p){
+    var cls = 'tcell';
+    if (times[p.k] < now) cls += ' done';
+    if (p.k === np.k && !np.tomorrow) cls += ' now';
+    var f = fmtTime(times[p.k]);
+    return '<div class="'+cls+'"><small>'+p.n+'</small><b>'+f.t+' '+f.ap+'</b></div>';
+  }).join('');
+
+  var ay = AYAH_DAY[dayOfYear() % AYAH_DAY.length];
+
+  v.innerHTML =
+    '<div class="screen-head"><h1>' + greet + '</h1><p>' + esc(gregStr(now)) + '</p></div>' +
+    '<div class="hero">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+        '<span class="hijri">' + esc(hijriStr(now)) + '</span>' +
+        '<span class="city" id="city-chip">' + ICONS.pin + ' ' + esc(city.name) + '</span>' +
+      '</div>' +
+      '<div class="np-label" style="margin-top:14px;">' + (np.tomorrow ? 'الصلاة القادمة غدًا' : 'الصلاة القادمة') + '</div>' +
+      '<div class="np-name">' + np.n + ' <span style="font-size:18px;color:#cfd8e8;">' + fmtTime(np.at).t + ' ' + fmtTime(np.at).ap + '</span></div>' +
+      '<div class="count" id="countdown"></div>' +
+    '</div>' +
+    '<div class="times">' + cells + '</div>' +
+    '<div class="card"><div class="daily">﴿ ' + ay.t + ' ﴾</div><div class="daily-src">' + ay.r + '</div></div>' +
+    '<div class="card tap" id="hadith-day"><div style="font-size:12px;color:var(--gold);margin-bottom:8px;font-weight:700;">حديث اليوم</div><div class="htext" style="font-size:16px;" id="hadith-day-t">…</div></div>' +
+    '<div class="qgrid" style="margin-top:14px;">' +
+      qtile('quran','المصحف','#/quran') + qtile('audio','الاستماع','#/audio') + qtile('beads','المسبحة','#/tasbih') +
+      qtile('compass','القبلة','#/qibla') + qtile('moon','الأذكار','#/adhkar') + qtile('dua','الأدعية','#/duas') +
+      qtile('story','قصص الأنبياء','#/stories') + qtile('khatma','الختمة','#/khatma') + qtile('log','سجل الصلوات','#/prayerlog') +
+    '</div>';
+
+  $('#city-chip').onclick = cityPicker;
+
+  function tick(){
+    var d = np.at - new Date();
+    if (d < 0){ renderHome(); return; }
+    var h = Math.floor(d/3600000), m = Math.floor(d%3600000/60000), s = Math.floor(d%60000/1000);
+    var el = $('#countdown');
+    if (el) el.innerHTML =
+      '<div><b>'+pad2(s)+'</b><span>ثانية</span></div>' +
+      '<div><b>'+pad2(m)+'</b><span>دقيقة</span></div>' +
+      '<div><b>'+pad2(h)+'</b><span>ساعة</span></div>';
+  }
+  clearInterval(homeTimer); homeTimer = setInterval(tick, 1000); tick();
+
+  loadJSON('data/hadith-nawawi.json').then(function(d){
+    var h = d.hadiths[dayOfYear() % d.hadiths.length];
+    var el = $('#hadith-day-t');
+    if (el) el.textContent = h.t.length > 260 ? h.t.slice(0,260) + '…' : h.t;
+    $('#hadith-day').onclick = function(){ location.hash = '#/hadith/nawawi/view/' + h.n; };
+  }).catch(function(){ var e=$('#hadith-day'); if(e) e.remove(); });
+}
+
+function qtile(ic, label, href){
+  return '<div class="qtile" onclick="location.hash=\''+href+'\'"><div class="qi">'+ICONS[ic]+'</div><span>'+label+'</span></div>';
+}
+
+function cityPicker(){
+  var html = '<h3>اختر مدينتك</h3>';
+  ZAD_CITIES.forEach(function(c){
+    html += '<button class="sheet-act" data-city="'+c.id+'">' + ICONS.pin + esc(c.name) + '</button>';
+  });
+  openSheet(html);
+  $$('#sheet [data-city]').forEach(function(b){
+    b.onclick = function(){
+      var c = ZAD_CITIES.find(function(x){return x.id===b.dataset.city;});
+      if (c.id === 'auto'){
+        toast('جارٍ تحديد موقعك…');
+        navigator.geolocation.getCurrentPosition(function(pos){
+          store.set('city', {id:'auto', name:'موقعي الحالي', lat:pos.coords.latitude, lng:pos.coords.longitude});
+          closeSheet(); renderHome();
+        }, function(){ toast('تعذر تحديد الموقع'); }, {timeout:8000});
+        return;
+      }
+      store.set('city', c); closeSheet(); renderHome();
+    };
+  });
+}
+
+/* ---------- القرآن ---------- */
+var _quran = {hafs:null, warsh:null};
+function quranData(){
+  var rw = store.get('riwaya','hafs');
+  if (_quran[rw]) return Promise.resolve(_quran[rw]);
+  return loadJSON('data/quran-' + rw + '.json').then(function(d){ _quran[rw]=d; window.SURAH_NAMES=[]; d.surahs.forEach(function(s){window.SURAH_NAMES[s.n]='سورة '+s.name;}); return d; });
+}
+
+function renderQuran(){
+  var v = $('#view');
+  var rw = store.get('riwaya','hafs');
+  v.innerHTML =
+    '<div class="screen-head"><h1>المصحف الشريف</h1><p>القراءة والتدبر مع حفظ آخر موضع</p></div>' +
+    '<div class="chips">' +
+      '<span class="chip'+(rw==='hafs'?' on':'')+'" data-rw="hafs">رواية حفص</span>' +
+      '<span class="chip'+(rw==='warsh'?' on':'')+'" data-rw="warsh">رواية ورش (المغرب)</span>' +
+    '</div>' +
+    '<div id="bm-slot"></div>' +
+    '<div class="search">'+ICONS.search+'<input id="sq" type="text" placeholder="ابحث عن سورة…"></div>' +
+    '<div id="surah-list"><div class="empty-note">جارٍ تحميل المصحف…</div></div>';
+
+  $$('#view [data-rw]').forEach(function(c){
+    c.onclick = function(){ store.set('riwaya', c.dataset.rw); renderQuran(); };
+  });
+
+  quranData().then(function(d){
+    var bm = store.get('bookmark', null);
+    if (bm){
+      $('#bm-slot').innerHTML = '<div class="card tap" onclick="location.hash=\'#/quran/'+bm.s+'\'">' +
+        '<div style="display:flex;align-items:center;gap:10px;"><span style="color:var(--gold)">'+ICONS.bookmark+'</span>' +
+        '<div><b>متابعة القراءة</b><div class="muted" style="font-size:12.5px;margin-top:2px;">سورة '+esc(d.surahs[bm.s-1].name)+' · الآية '+bm.a+'</div></div></div></div>';
+    }
+    var list = $('#surah-list');
+    function draw(filter){
+      list.innerHTML = '<div class="card flat">' + d.surahs.filter(function(s){
+        return !filter || arNorm(s.name).indexOf(arNorm(filter))>-1 || String(s.n)===filter.trim();
+      }).map(function(s){
+        return '<div class="row" onclick="location.hash=\'#/quran/'+s.n+'\'">' +
+          '<span class="num">'+s.n+'</span>' +
+          '<div class="grow"><div class="t">سورة '+esc(s.name)+'</div><div class="s">'+s.type+' · '+s.ayahs.length+' آية</div></div>' +
+          '<span class="chev">'+ICONS.chev+'</span></div>';
+      }).join('') + '</div>';
+    }
+    draw('');
+    $('#sq').oninput = function(){ draw(this.value); };
+  }).catch(function(){ $('#surah-list').innerHTML = '<div class="empty-note">تعذر التحميل. افتح التطبيق مرة واحدة بالإنترنت ليُحفظ المصحف.</div>'; });
+}
+
+function renderQuranReader(n){
+  n = parseInt(n,10);
+  var v = $('#view');
+  v.innerHTML = '<div class="empty-note">جارٍ التحميل…</div>';
+  quranData().then(function(d){
+    var s = d.surahs[n-1];
+    if (!s){ v.innerHTML = '<div class="empty-note">سورة غير موجودة</div>'; return; }
+    var start = d.surahs.slice(0,n-1).reduce(function(a,x){return a+x.ayahs.length;},0);
+    var html = '<div class="row" style="border:none;padding:4px 0;"><span class="chev" onclick="history.back()" style="cursor:pointer;color:var(--gold)">'+ICONS.back+'</span>' +
+      '<div class="grow center"><div class="surah-head" style="padding:0;"><div class="ar">سورة '+esc(s.name)+'</div>' +
+      '<div class="meta">'+s.type+' · '+s.ayahs.length+' آية</div></div></div><span style="width:24px;"></span></div>';
+    if (n !== 9) html += '<div class="basmala">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>';
+    html += '<div class="card"><div class="ayah-wrap">' + s.ayahs.map(function(t,i){
+      return '<span class="ayah" data-a="'+(i+1)+'">'+t+' <span class="an">'+(i+1)+'</span></span>';
+    }).join(' ') + '</div></div>';
+    html += '<div class="btnrow" style="justify-content:center;">' +
+      (n>1 ? '<button class="btn ghost small" onclick="location.hash=\'#/quran/'+(n-1)+'\'">السورة السابقة</button>' : '') +
+      (n<114 ? '<button class="btn ghost small" onclick="location.hash=\'#/quran/'+(n+1)+'\'">السورة التالية</button>' : '') +
+      '</div>';
+    v.innerHTML = html;
+    var bm = store.get('bookmark', null);
+    if (bm && bm.s === n){
+      var t = $('.ayah[data-a="'+bm.a+'"]', v);
+      if (t) setTimeout(function(){ t.scrollIntoView({block:'center'}); t.style.background='rgba(212,175,55,.15)'; }, 150);
+    }
+    $$('.ayah', v).forEach(function(el){
+      el.onclick = function(){
+        var a = parseInt(el.dataset.a,10);
+        openSheet(
+          '<h3>سورة '+esc(s.name)+' · الآية '+a+'</h3>' +
+          '<button class="sheet-act" data-x="play">'+ICONS.play+' استماع (العفاسي)</button>' +
+          '<button class="sheet-act" data-x="tafsir">'+ICONS.tafsir+' التفسير الميسر</button>' +
+          '<button class="sheet-act" data-x="copy">'+ICONS.copy+' نسخ الآية</button>' +
+          '<button class="sheet-act" data-x="share">'+ICONS.share+' مشاركة</button>' +
+          '<button class="sheet-act" data-x="bm">'+ICONS.bookmark+' حفظ علامة قراءة هنا</button>'
+        );
+        $$('#sheet [data-x]').forEach(function(b){
+          b.onclick = function(){
+            var x = b.dataset.x;
+            var txt = s.ayahs[a-1] + ' ﴿'+a+'﴾ سورة '+s.name;
+            if (x==='play'){ Player.playAyah(start+a, 'سورة '+s.name+' · الآية '+a); closeSheet(); }
+            else if (x==='copy'){ navigator.clipboard.writeText(txt).then(function(){toast('نُسخت الآية');}); closeSheet(); }
+            else if (x==='share'){
+              if (navigator.share) navigator.share({text:txt}).catch(function(){});
+              else navigator.clipboard.writeText(txt).then(function(){toast('نُسخت الآية للمشاركة');});
+              closeSheet();
+            }
+            else if (x==='bm'){ store.set('bookmark',{s:n,a:a}); toast('حُفظت العلامة'); closeSheet(); }
+            else if (x==='tafsir'){
+              openSheet('<h3>التفسير الميسر</h3><div class="sheet-body">جارٍ التحميل…</div>');
+              loadJSON('data/tafsir-muyassar.json').then(function(tf){
+                var t = tf[String(n)] && tf[String(n)][String(a)];
+                $('#sheet .sheet-body').innerHTML =
+                  '<div style="color:var(--gold2);margin-bottom:12px;">'+esc(s.ayahs[a-1])+'</div>' +
+                  esc(t || 'لا يوجد تفسير لهذه الآية.');
+              });
+            }
+          };
+        });
+      };
+    });
+  });
+}

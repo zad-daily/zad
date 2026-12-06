@@ -1,0 +1,72 @@
+/* زاد — service worker: عمل كامل بدون إنترنت */
+var SHELL = 'zad-shell-v1';
+var DATA = 'zad-data-v1';
+var MEDIA = 'zad-media-v1';
+
+var SHELL_FILES = [
+  './', 'index.html', 'css/style.css',
+  'js/prayer.js', 'js/core.js', 'js/screens-quran.js', 'js/screens-hadith.js',
+  'js/screens-tools.js', 'js/screens-more.js', 'js/app.js',
+  'manifest.webmanifest',
+  'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
+  'assets/adhan1.mp3', 'assets/adhan2.mp3',
+  'fonts/tajawal-400.woff2', 'fonts/tajawal-500.woff2', 'fonts/tajawal-700.woff2', 'fonts/tajawal-800.woff2',
+  'fonts/tajawal-400-latin.woff2', 'fonts/tajawal-500-latin.woff2', 'fonts/tajawal-700-latin.woff2', 'fonts/tajawal-800-latin.woff2',
+  'fonts/amiri-400.woff2', 'fonts/amiri-700.woff2', 'fonts/amiri-400-latin.woff2', 'fonts/amiri-700-latin.woff2',
+  'data/adhkar.json', 'data/duas.json', 'data/stories.json'
+];
+
+self.addEventListener('install', function(e){
+  e.waitUntil(caches.open(SHELL).then(function(c){ return c.addAll(SHELL_FILES); }).then(function(){ return self.skipWaiting(); }));
+});
+self.addEventListener('activate', function(e){
+  e.waitUntil(
+    caches.keys().then(function(keys){
+      return Promise.all(keys.filter(function(k){ return [SHELL,DATA,MEDIA].indexOf(k)===-1; }).map(function(k){ return caches.delete(k); }));
+    }).then(function(){ return self.clients.claim(); })
+  );
+});
+self.addEventListener('fetch', function(e){
+  var url = new URL(e.request.url);
+  if (e.request.method !== 'GET') return;
+
+  // data JSON: cache-first (تعمل بدون نت بعد أول زيارة)
+  if (url.pathname.indexOf('/data/') > -1){
+    e.respondWith(
+      caches.open(DATA).then(function(c){
+        return c.match(e.request).then(function(hit){
+          var net = fetch(e.request).then(function(r){ if (r.ok) c.put(e.request, r.clone()); return r; }).catch(function(){ return hit; });
+          return hit || net;
+        });
+      })
+    );
+    return;
+  }
+  // الصوتيات: تُحفظ عند الاستماع
+  if (/\.(mp3|ogg|wav)$/.test(url.pathname)){
+    e.respondWith(
+      caches.open(MEDIA).then(function(c){
+        return c.match(e.request).then(function(hit){
+          if (hit) return hit;
+          return fetch(e.request).then(function(r){
+            if (r.ok && (r.status === 200)) c.put(e.request, r.clone());
+            return r;
+          });
+        });
+      })
+    );
+    return;
+  }
+  // باقي الملفات: cache-first مع تحديث
+  e.respondWith(
+    caches.match(e.request).then(function(hit){
+      return hit || fetch(e.request).then(function(r){
+        if (r.ok && url.origin === location.origin){
+          var cl = r.clone();
+          caches.open(SHELL).then(function(c){ c.put(e.request, cl); });
+        }
+        return r;
+      }).catch(function(){ return hit; });
+    })
+  );
+});
