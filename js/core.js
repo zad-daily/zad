@@ -1,4 +1,4 @@
-/* ===== زاد — النواة: أدوات، تخزين، أيقونات، مشغل ===== */
+/* ===== صلوات — النواة: أدوات، تخزين، أيقونات، مشغل ===== */
 function $(s, r){ return (r||document).querySelector(s); }
 function $$(s, r){ return Array.from((r||document).querySelectorAll(s)); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
