@@ -71,6 +71,14 @@ setInterval(function(){
 window.addEventListener('hashchange', route);
 
 document.addEventListener('DOMContentLoaded', function(){
+  // ترقية لمرة واحدة (schema 2): حذف الثيم الداكن المحفوظ من النسخة القديمة ليصبح الفاتح هو الافتراضي،
+  // وإعادة عرض تحديد أقرب مدينة تلقائيًا. الاختيارات اليدوية اللاحقة تُحفظ ولا تُمسّ.
+  if (store.get('schema', 1) < 2){
+    var d0 = store.load();
+    delete d0.theme;
+    delete d0.city_chosen;
+    store.set('schema', 2);
+  }
   $('#theme-btn').onclick = function(){
     store.set('theme', store.get('theme','light') === 'dark' ? 'light' : 'dark');
     applyTheme();
@@ -87,5 +95,9 @@ document.addEventListener('DOMContentLoaded', function(){
   route();
   if ('serviceWorker' in navigator){
     navigator.serviceWorker.register('sw.js').catch(function(){});
+    var swReloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function(){
+      if (!swReloaded){ swReloaded = true; location.reload(); }
+    });
   }
 });
