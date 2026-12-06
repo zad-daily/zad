@@ -123,6 +123,33 @@ function getCity(){
   var c = store.get('city', {id:'marrakech', name:'مراكش', lat:31.6295, lng:-7.9811});
   return c;
 }
+/* أقرب مدينة من القائمة إلى إحداثيات معيّنة (هافرسين) */
+function nearestCity(lat, lng){
+  var best = null, bd = 1e9;
+  ZAD_CITIES.forEach(function(c){
+    if (c.lat === undefined) return;
+    var dLat = (c.lat - lat) * Math.PI / 180, dLng = (c.lng - lng) * Math.PI / 180;
+    var a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+            Math.cos(lat * Math.PI / 180) * Math.cos(c.lat * Math.PI / 180) *
+            Math.sin(dLng/2) * Math.sin(dLng/2);
+    var d = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    if (d < bd){ bd = d; best = c; }
+  });
+  return best;
+}
+/* تحديد المدينة تلقائيًا من موقع الهاتف؛ عند الرفض تبقى الافتراضية والاختيار اليدوي متاح */
+function autoLocate(done){
+  if (!navigator.geolocation){ store.set('city_chosen', true); if (done) done(false); return; }
+  navigator.geolocation.getCurrentPosition(function(pos){
+    var c = nearestCity(pos.coords.latitude, pos.coords.longitude);
+    if (c) store.set('city', c);
+    store.set('city_chosen', true);
+    if (done) done(true);
+  }, function(){
+    store.set('city_chosen', true);
+    if (done) done(false);
+  }, {timeout: 8000});
+}
 function getMethod(){ return store.get('method', 'morocco'); }
 function todayTimes(){
   var c = getCity();

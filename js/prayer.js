@@ -106,7 +106,7 @@ var PrayTime = (function () {
 })();
 
 var ZAD_CITIES = [
-  { id: 'auto', name: 'تحديد تلقائي (GPS)' },
+  { id: 'auto', name: 'أقرب مدينة لموقعي (GPS)' },
   { id: 'casablanca', name: 'الدار البيضاء', lat: 33.5731, lng: -7.5898 },
   { id: 'rabat', name: 'الرباط', lat: 34.0209, lng: -6.8416 },
   { id: 'marrakech', name: 'مراكش', lat: 31.6295, lng: -7.9811 },

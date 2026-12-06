@@ -1,7 +1,7 @@
 /* ===== زاد — الموجّه والإقلاع ===== */
 
 function applyTheme(){
-  var t = store.get('theme', 'dark');
+  var t = store.get('theme', 'light');
   document.body.classList.toggle('light', t === 'light');
   $('#theme-btn').innerHTML = t === 'light' ? ICONS.moon : ICONS.sun;
 }
@@ -72,7 +72,7 @@ window.addEventListener('hashchange', route);
 
 document.addEventListener('DOMContentLoaded', function(){
   $('#theme-btn').onclick = function(){
-    store.set('theme', store.get('theme','dark') === 'dark' ? 'light' : 'dark');
+    store.set('theme', store.get('theme','light') === 'dark' ? 'light' : 'dark');
     applyTheme();
   };
   $('#settings-btn').onclick = function(){ location.hash = '#/settings'; };
@@ -80,6 +80,10 @@ document.addEventListener('DOMContentLoaded', function(){
   $$('[data-ico]').forEach(function(el){ el.innerHTML = ICONS[el.dataset.ico] || ''; });
   $$('.nav-btn').forEach(function(b){ b.onclick = function(){ location.hash = '#/' + b.dataset.nav; }; });
   applyTheme();
+  // أول تشغيل: اختر أقرب مدينة تلقائيًا من موقع الهاتف، مع بقاء الاختيار اليدوي متاحًا
+  if (!store.get('city_chosen')){
+    autoLocate(function(){ route(); });
+  }
   route();
   if ('serviceWorker' in navigator){
     navigator.serviceWorker.register('sw.js').catch(function(){});

@@ -109,14 +109,14 @@ function cityPicker(){
     b.onclick = function(){
       var c = ZAD_CITIES.find(function(x){return x.id===b.dataset.city;});
       if (c.id === 'auto'){
-        toast('جارٍ تحديد موقعك…');
-        navigator.geolocation.getCurrentPosition(function(pos){
-          store.set('city', {id:'auto', name:'موقعي الحالي', lat:pos.coords.latitude, lng:pos.coords.longitude});
+        toast('جارٍ تحديد أقرب مدينة…');
+        autoLocate(function(ok){
+          if (!ok) toast('تعذر تحديد الموقع — اختر مدينتك يدويًا');
           closeSheet(); renderHome();
-        }, function(){ toast('تعذر تحديد الموقع'); }, {timeout:8000});
+        });
         return;
       }
-      store.set('city', c); closeSheet(); renderHome();
+      store.set('city', c); store.set('city_chosen', true); closeSheet(); renderHome();
     };
   });
 }
