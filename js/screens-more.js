@@ -130,7 +130,7 @@ function renderSettings(){
   $('#st-adhan').onchange = function(){ store.set('adhan', this.value); };
   var prevBtn = $('#st-preview');
   prevBtn.onclick = function(){
-    if (window._adhanPrev && !window._adhanPrev.paused){
+    if (window._adhanPrev){
       window._adhanPrev.pause(); window._adhanPrev.currentTime = 0; window._adhanPrev = null;
       prevBtn.textContent = '▶ استماع للأذان';
       return;
