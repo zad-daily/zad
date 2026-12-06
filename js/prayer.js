@@ -1,7 +1,30 @@
 /* ===== زاد — حساب مواقيت الصلاة بدون إنترنت =====
-   مبني على خوارزمية PrayTimes.org (ملكية عامة) */
+   مبني على خوارزمية PrayTimes.org (ملكية عامة)
+   المواقيت تُحسب بتوقيت المدينة المختارة وليس توقيت المتصفح */
+var ZAD_TZ = 'Africa/Casablanca';
 var PrayTime = (function () {
   var d = Math.PI / 180;
+
+  // فارق التوقيت بالساعات لمنطقة زمنية عند لحظة معيّنة
+  function tzOffsetHours(tzName, date){
+    try {
+      var dtf = new Intl.DateTimeFormat('en-US', {timeZone: tzName, hour12: false,
+        year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit'});
+      var p = {};
+      dtf.formatToParts(date).forEach(function(x){ p[x.type] = x.value; });
+      var asUTC = Date.UTC(+p.year, +p.month - 1, +p.day, (+p.hour) % 24, +p.minute, +p.second);
+      return (asUTC - date.getTime()) / 3600000;
+    } catch(e){ return -date.getTimezoneOffset() / 60; }
+  }
+  // تاريخ اليوم (سنة/شهر/يوم) كما يظهر في المنطقة الزمنية للمدينة
+  function wallDate(tzName, date){
+    try {
+      var dtf = new Intl.DateTimeFormat('en-US', {timeZone: tzName, year:'numeric', month:'numeric', day:'numeric'});
+      var p = {};
+      dtf.formatToParts(date).forEach(function(x){ p[x.type] = x.value; });
+      return { y: +p.year, m: +p.month, d: +p.day };
+    } catch(e){ return { y: date.getFullYear(), m: date.getMonth() + 1, d: date.getDate() }; }
+  }
 
   var methods = {
     morocco: { name: 'المغرب (وزارة الأوقاف)', fajr: 19, isha: 17 },
@@ -38,12 +61,10 @@ var PrayTime = (function () {
     return angleTime(angle, jd, t, lat);
   }
 
-  // times in hours, local timezone
-  function compute(date, lat, lng, methodKey) {
+  // times in hours, city timezone (tz = offset in hours)
+  function compute(y, mo, dd, lat, lng, methodKey, tz) {
     var m = methods[methodKey] || methods.morocco;
-    var tz = -date.getTimezoneOffset() / 60;
-    var jd = Math.floor(date.getTime() / 86400000) + 2440588 - 0.5 - lng / 360 - tz / 24 + 0.5; // julian at local midnight approx
-    jd = julian(date.getFullYear(), date.getMonth() + 1, date.getDate()) - lng / (15 * 24);
+    var jd = julian(y, mo, dd) - lng / (15 * 24);
 
     var fajr = angleTime(m.fajr, jd, 5 / 24, lat, 'ccw');
     var sunrise = angleTime(0.833, jd, 6 / 24, lat, 'ccw');
@@ -68,18 +89,17 @@ var PrayTime = (function () {
     return Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + dd + B - 1524.5;
   }
 
-  function toDate(date, hourFloat) {
-    var h = Math.floor(hourFloat), mnt = Math.round((hourFloat - h) * 60);
-    var out = new Date(date.getFullYear(), date.getMonth(), date.getDate(), h, mnt, 0);
-    return out;
-  }
-
   return {
     methods: methods,
-    dayTimes: function (date, lat, lng, methodKey) {
-      var t = compute(date, lat, lng, methodKey);
+    // يعيد كائنات Date تمثّل اللحظة الفعلية لكل صلاة بتوقيت المدينة، مهما كان توقيت المتصفح
+    dayTimes: function (date, lat, lng, methodKey, tzName) {
+      tzName = tzName || ZAD_TZ;
+      var wd = wallDate(tzName, date);
+      var tz = tzOffsetHours(tzName, date);
+      var t = compute(wd.y, wd.m, wd.d, lat, lng, methodKey, tz);
+      var base = Date.UTC(wd.y, wd.m - 1, wd.d) - tz * 3600000;
       var out = {};
-      for (var k in t) out[k] = toDate(date, t[k]);
+      for (var k in t) out[k] = new Date(base + t[k] * 3600000);
       return out;
     }
   };

@@ -18,14 +18,27 @@ var AYAH_DAY = [
   {t:'رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي', r:'سورة طه · ٢٥-٢٦'}
 ];
 
-function dayOfYear(){ var n=new Date(); var s=new Date(n.getFullYear(),0,0); return Math.floor((n-s)/86400000); }
+function dayOfYear(){
+  try {
+    var dtf = new Intl.DateTimeFormat('en-US', {timeZone: ZAD_TZ, year:'numeric', month:'numeric', day:'numeric'});
+    var p = {};
+    dtf.formatToParts(new Date()).forEach(function(x){ p[x.type] = x.value; });
+    return Math.floor((Date.UTC(+p.year, +p.month - 1, +p.day) - Date.UTC(+p.year, 0, 0)) / 86400000);
+  } catch(e){ var n=new Date(); var s=new Date(n.getFullYear(),0,0); return Math.floor((n-s)/86400000); }
+}
+/* الساعة الحالية بتوقيت المدينة */
+function cityHour(){
+  try { return parseInt(new Intl.DateTimeFormat('en-US', {timeZone: ZAD_TZ, hour:'numeric', hour12:false}).format(new Date()), 10) % 24; }
+  catch(e){ return new Date().getHours(); }
+}
 
 /* ---------- الرئيسية ---------- */
 var homeTimer = null;
 function renderHome(){
   var v = $('#view');
   var now = new Date();
-  var greet = now.getHours() < 12 ? 'صباح الخير' : (now.getHours() < 18 ? 'مساء النور' : 'مساء الخير');
+  var hh = cityHour();
+  var greet = hh < 12 ? 'صباح الخير' : (hh < 18 ? 'مساء النور' : 'مساء الخير');
   var city = getCity();
   var times = todayTimes();
   var np = nextPrayer(times);
@@ -34,7 +47,7 @@ function renderHome(){
     var cls = 'tcell';
     if (times[p.k] < now) cls += ' done';
     if (p.k === np.k && !np.tomorrow) cls += ' now';
-    var f = fmtTime(times[p.k]);
+    var f = fmtTimeTZ(times[p.k]);
     return '<div class="'+cls+'"><small>'+p.n+'</small><b>'+f.t+' '+f.ap+'</b></div>';
   }).join('');
 
@@ -48,7 +61,7 @@ function renderHome(){
         '<span class="city" id="city-chip">' + ICONS.pin + ' ' + esc(city.name) + '</span>' +
       '</div>' +
       '<div class="np-label" style="margin-top:14px;">' + (np.tomorrow ? 'الصلاة القادمة غدًا' : 'الصلاة القادمة') + '</div>' +
-      '<div class="np-name">' + np.n + ' <span style="font-size:18px;color:#cfd8e8;">' + fmtTime(np.at).t + ' ' + fmtTime(np.at).ap + '</span></div>' +
+      '<div class="np-name">' + np.n + ' <span style="font-size:18px;color:#cfd8e8;">' + fmtTimeTZ(np.at).t + ' ' + fmtTimeTZ(np.at).ap + '</span></div>' +
       '<div class="count" id="countdown"></div>' +
     '</div>' +
     '<div class="times">' + cells + '</div>' +

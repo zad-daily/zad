@@ -1,7 +1,7 @@
 /* زاد — service worker: عمل كامل بدون إنترنت */
-var SHELL = 'zad-shell-v1';
-var DATA = 'zad-data-v1';
-var MEDIA = 'zad-media-v1';
+var SHELL = 'zad-shell-v2';
+var DATA = 'zad-data-v2';
+var MEDIA = 'zad-media-v2';
 
 var SHELL_FILES = [
   './', 'index.html', 'css/style.css',

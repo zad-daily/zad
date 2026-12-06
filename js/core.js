@@ -82,6 +82,19 @@ function fmtTime(dt){
   var ap = h < 12 ? 'ص' : 'م';
   return { t: h12 + ':' + String(m).padStart(2,'0'), ap: ap };
 }
+/* تنسيق وقت بتوقيت المدينة (وليس توقيت المتصفح) */
+function fmtTimeTZ(dt, tzName){
+  try {
+    var dtf = new Intl.DateTimeFormat('ar-u-nu-latn', {timeZone: tzName || ZAD_TZ, hour:'numeric', minute:'2-digit', hour12:true});
+    var p = {h:'', m:'', ap:''};
+    dtf.formatToParts(dt).forEach(function(x){
+      if (x.type === 'hour') p.h = x.value;
+      else if (x.type === 'minute') p.m = x.value;
+      else if (x.type === 'dayPeriod') p.ap = x.value;
+    });
+    return { t: p.h + ':' + p.m, ap: p.ap };
+  } catch(e){ return fmtTime(dt); }
+}
 function pad2(n){ return String(n).padStart(2,'0'); }
 
 /* ===== تطبيع عربي للبحث ===== */
@@ -96,12 +109,12 @@ function arNorm(s){
 /* ===== التاريخ الهجري ===== */
 function hijriStr(date){
   try {
-    return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', {day:'numeric', month:'long', year:'numeric'}).format(date);
+    return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', {timeZone: ZAD_TZ, day:'numeric', month:'long', year:'numeric'}).format(date);
   } catch(e){ return ''; }
 }
 function gregStr(date){
   try {
-    return new Intl.DateTimeFormat('ar-MA', {weekday:'long', day:'numeric', month:'long'}).format(date);
+    return new Intl.DateTimeFormat('ar-MA', {timeZone: ZAD_TZ, weekday:'long', day:'numeric', month:'long'}).format(date);
   } catch(e){ return ''; }
 }
 
@@ -122,7 +135,7 @@ function nextPrayer(times){
     if (times[p.k] > now) return {k:p.k, n:p.n, at:times[p.k]};
   }
   var c = getCity();
-  var tm = new Date(); tm.setDate(tm.getDate()+1);
+  var tm = new Date(Date.now() + 86400000);
   var t2 = PrayTime.dayTimes(tm, c.lat, c.lng, getMethod());
   return {k:'fajr', n:'الفجر', at:t2.fajr, tomorrow:true};
 }
