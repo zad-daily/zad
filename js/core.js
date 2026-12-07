@@ -182,6 +182,7 @@ var RECITERS = [
 RECITERS.push(
   {id:'muaiqly', name:'ماهر المعيقلي', riwaya:'حفص عن عاصم', base:'https://cdn.mp3quran.net/audio/maher-muaiqly/r1/', all:true},
   {id:'kouchi', name:'العيون الكوشي', riwaya:'ورش عن نافع — مغربي', base:'https://cdn.mp3quran.net/audio/laayoun-kouchi/r1/', all:true},
+  {id:'alijaber', name:'علي جابر', riwaya:'حفص عن عاصم', base:'https://cdn.mp3quran.net/audio/ali-jaber/r1/', all:true},
   {id:'jabery', name:'محمد الجابري الحياني', riwaya:'ورش عن نافع — مغربي', base:'https://archive.org/download/MohamedAljaberyAlhiani/', arch:true, all:true}
 );
 function reciterHas(r, n){ return r.all || r.surahs.indexOf(n) > -1; }
