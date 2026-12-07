@@ -179,8 +179,13 @@ var RECITERS = [
   {id:'souilass', name:'يونس اسويلص', riwaya:'ورش عن نافع — مغربي', base:'https://cdn.mp3quran.net/audio/younes-souilass/r1/', all:false,
    surahs:[1,2,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,45,46,47,48,50,51,52,53,54,56,57,67,71,73,76,77,78,79,80,81,82,86,89,90,91,93,95,97,112]}
 ];
+RECITERS.push(
+  {id:'muaiqly', name:'ماهر المعيقلي', riwaya:'حفص عن عاصم', base:'https://cdn.mp3quran.net/audio/maher-muaiqly/r1/', all:true},
+  {id:'kouchi', name:'العيون الكوشي', riwaya:'ورش عن نافع — مغربي', base:'https://cdn.mp3quran.net/audio/laayoun-kouchi/r1/', all:true},
+  {id:'jabery', name:'محمد الجابري الحياني', riwaya:'ورش عن نافع — مغربي', base:'https://archive.org/download/MohamedAljaberyAlhiani/', arch:true, all:true}
+);
 function reciterHas(r, n){ return r.all || r.surahs.indexOf(n) > -1; }
-function surahUrl(r, n){ return r.base + String(n).padStart(3,'0') + '.mp3'; }
+function surahUrl(r, n){ return r.arch ? r.base + 'sura_' + n + '_64kb.mp3' : r.base + String(n).padStart(3,'0') + '.mp3'; }
 
 var Player = {
   audio: new Audio(),
