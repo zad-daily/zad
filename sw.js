@@ -1,5 +1,5 @@
 /* صلوات — service worker: عمل كامل بدون إنترنت */
-var SHELL = 'zad-shell-v11';
+var SHELL = 'zad-shell-v12';
 var DATA = 'zad-data-v7';
 var MEDIA = 'zad-media-v7';
 var OFFLINE = 'zad-offline-v1';
@@ -11,7 +11,7 @@ var SHELL_FILES = [
   'js/screens-tools.js', 'js/screens-more.js', 'js/app.js',
   'manifest.webmanifest',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
-  'assets/adhan1.mp3', 'assets/adhan2.mp3', 'assets/adhan3.mp3', 'assets/adhan4.mp3',
+  'assets/adhan1.mp3', 'assets/adhan2.mp3', 'assets/adhan3.mp3', 'assets/adhan4.mp3', 'assets/adhan5.mp3',
   'fonts/tajawal-400.woff2', 'fonts/tajawal-500.woff2', 'fonts/tajawal-700.woff2', 'fonts/tajawal-800.woff2',
   'fonts/tajawal-400-latin.woff2', 'fonts/tajawal-500-latin.woff2', 'fonts/tajawal-700-latin.woff2', 'fonts/tajawal-800-latin.woff2',
   'fonts/amiri-400.woff2', 'fonts/amiri-700.woff2', 'fonts/amiri-400-latin.woff2', 'fonts/amiri-700-latin.woff2',
