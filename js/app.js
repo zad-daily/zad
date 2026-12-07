@@ -51,7 +51,7 @@ setInterval(function(){
     var times = todayTimes();
     var now = new Date();
     ZAD_PRAYERS.forEach(function(p){
-      if (p.k === 'sunrise') return;
+      if (p.k === 'sunrise' || !prayerOn(p.k)) return;
       var t = times[p.k];
       var key = p.k + t.toDateString();
       if (Math.abs(now - t) < 45000 && lastNotified !== key){

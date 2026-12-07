@@ -252,3 +252,17 @@ label.lbl{display:block;font-size:12.5px;color:var(--muted);margin:14px 0 6px;}
 .btn-s.gold{background:var(--gold);color:#14100a;border-color:transparent;}
 .dlbar{height:6px;border-radius:99px;background:var(--line);margin-top:10px;overflow:hidden;}
 .dlbar i{display:block;height:100%;background:var(--gold);}
+
+/* قائمة المواقيت مع جرس لكل صلاة */
+.ptimes{padding:4px 14px;margin-bottom:12px;}
+.prow{display:flex;align-items:center;gap:10px;padding:13px 6px;border-bottom:1px solid var(--line);direction:rtl;}
+.prow:last-child{border-bottom:0;}
+.prow .pname{flex:1;font-size:17px;font-weight:700;order:1;}
+.prow .ptime{direction:rtl;font-size:16px;color:var(--muted);order:2;min-width:86px;text-align:start;}
+.prow .pbell{order:3;width:38px;height:38px;border-radius:50%;border:0;background:transparent;color:var(--muted);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;}
+.prow .pbell svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+.prow .pbell.on{color:var(--gold);}
+.prow .pbell.none{cursor:default;}
+.prow.now{background:rgba(169,134,42,.12);border-radius:14px;border-bottom-color:transparent;}
+.prow.now .ptime{color:var(--gold);font-weight:700;}
+.prow.done .pname,.prow.done .ptime{opacity:.6;}

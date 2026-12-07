@@ -4,11 +4,15 @@ function $$(s, r){ return Array.from((r||document).querySelectorAll(s)); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 
 /* مزامنة الإعدادات فورًا مع تطبيق الأندرويد (الأذان يلتزم بمفتاح التنبيهات) */
+/* الصلوات المكتومة: فهارس 0 الفجر 2 الظهر 3 العصر 4 المغرب 5 العشاء */
+var PRAY_IDX = {fajr:0, dhuhr:2, asr:3, maghrib:4, isha:5};
+function offList(o){ var a=[]; o=o||{}; for (var k in PRAY_IDX) if (o[k]) a.push(PRAY_IDX[k]); return a.join(','); }
+function prayerOn(k){ return store.get('notif', true) && !(store.get('pray_off', {})[k]); }
 function syncNative(){
   try {
     if (!window.ZadNative) return;
     var d = JSON.parse(localStorage.getItem('zad.v1')||'{}'), c = d.city||{};
-    ZadNative.syncSettings(JSON.stringify({adhan:d.adhan||'1', notif:d.notif!==false, method:d.method||'morocco',
+    ZadNative.syncSettings(JSON.stringify({adhan:d.adhan||'1', notif:d.notif!==false, off:offList(d.pray_off), method:d.method||'morocco',
       lat:(typeof c.lat==='number')?c.lat:null, lng:(typeof c.lng==='number')?c.lng:null}));
   } catch(e){}
 }
@@ -23,7 +27,7 @@ var store = {
   },
   get: function(k, dflt){ var v = this.load()[k]; return v === undefined ? dflt : v; },
   set: function(k, v){ this.load()[k] = v; try { localStorage.setItem(this.key, JSON.stringify(this.data)); } catch(e){}
-    if (k==='notif' || k==='adhan' || k==='city' || k==='method') syncNative(); }
+    if (k==='notif' || k==='pray_off' || k==='adhan' || k==='city' || k==='method') syncNative(); }
 };
 
 var ICONS = {
@@ -54,7 +58,8 @@ var ICONS = {
   search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.5-4.5"/></svg>',
   pin: '<svg viewBox="0 0 24 24"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
   log: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>',
-  bell: '<svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>'
+  bell: '<svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>',
+  bellOff: '<svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 19a2 2 0 0 0 4 0"/><path d="M4 4l16 16"/></svg>'
 };
 function ico(name){ return '<span class="nav-ico">' + (ICONS[name]||'') + '</span>'; }
 

@@ -43,12 +43,15 @@ function renderHome(){
   var times = todayTimes();
   var np = nextPrayer(times);
 
+  var PIC = {fajr:'moon', sunrise:'sun', dhuhr:'sun', asr:'sun', maghrib:'moon', isha:'moon'};
   var cells = ZAD_PRAYERS.map(function(p){
-    var cls = 'tcell';
+    var cls = 'prow';
     if (times[p.k] < now) cls += ' done';
     if (p.k === np.k && !np.tomorrow) cls += ' now';
     var f = fmtTimeTZ(times[p.k]);
-    return '<div class="'+cls+'"><small>'+p.n+'</small><b>'+f.t+' '+f.ap+'</b></div>';
+    var bell = p.k === 'sunrise' ? '<span class="pbell none"></span>' :
+      '<button class="pbell'+(prayerOn(p.k)?' on':'')+'" data-k="'+p.k+'" aria-label="تنبيه '+p.n+'">'+(prayerOn(p.k)?ICONS.bell:ICONS.bellOff)+'</button>';
+    return '<div class="'+cls+'">'+bell+'<span class="ptime">'+f.t+' '+f.ap+'</span><span class="pname">'+p.n+'</span></div>';
   }).join('');
 
   var ay = AYAH_DAY[dayOfYear() % AYAH_DAY.length];
@@ -64,7 +67,7 @@ function renderHome(){
       '<div class="np-name">' + np.n + ' <span style="font-size:18px;color:#cfd8e8;">' + fmtTimeTZ(np.at).t + ' ' + fmtTimeTZ(np.at).ap + '</span></div>' +
       '<div class="count" id="countdown"></div>' +
     '</div>' +
-    '<div class="times">' + cells + '</div>' +
+    '<div class="card ptimes">' + cells + '</div>' +
     '<div class="card"><div class="daily">﴿ ' + ay.t + ' ﴾</div><div class="daily-src">' + ay.r + '</div></div>' +
     '<div class="card tap" id="hadith-day"><div style="font-size:12px;color:var(--gold);margin-bottom:8px;font-weight:700;">حديث اليوم</div><div class="htext" style="font-size:16px;" id="hadith-day-t">…</div></div>' +
     '<div class="qgrid" style="margin-top:14px;">' +
@@ -74,6 +77,18 @@ function renderHome(){
     '</div>';
 
   $('#city-chip').onclick = cityPicker;
+  $$('.pbell[data-k]').forEach(function(b){
+    b.onclick = function(){
+      var k = b.dataset.k, nm = (ZAD_PRAYERS.filter(function(p){return p.k===k;})[0]||{}).n;
+      if (!store.get('notif', true)){ toast('التنبيهات مغلقة من الإعدادات'); return; }
+      var o = store.get('pray_off', {}); var on = !o[k] ;
+      if (on) o[k] = true; else delete o[k];
+      store.set('pray_off', o);
+      b.className = 'pbell' + (prayerOn(k)?' on':'');
+      b.innerHTML = prayerOn(k) ? ICONS.bell : ICONS.bellOff;
+      toast(prayerOn(k) ? 'تنبيه ' + nm + ' مفعّل' : 'تم إيقاف تنبيه ' + nm);
+    };
+  });
 
   function tick(){
     var d = np.at - new Date();

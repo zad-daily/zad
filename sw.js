@@ -1,5 +1,5 @@
 /* صلوات — service worker: عمل كامل بدون إنترنت */
-var SHELL = 'zad-shell-v14';
+var SHELL = 'zad-shell-v15';
 var DATA = 'zad-data-v7';
 var MEDIA = 'zad-media-v7';
 var OFFLINE = 'zad-offline-v1';
