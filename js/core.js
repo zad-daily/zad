@@ -187,21 +187,122 @@ RECITERS.push(
 function reciterHas(r, n){ return r.all || r.surahs.indexOf(n) > -1; }
 function surahUrl(r, n){ return r.arch ? r.base + 'sura_' + n + '_64kb.mp3' : r.base + String(n).padStart(3,'0') + '.mp3'; }
 
+
+/* ===== التحميل للاستماع بدون إنترنت (Cache API) ===== */
+var Offline = {
+  CACHE: 'zad-offline-v1',
+  ok: !!(window.caches && window.fetch),
+  set: {}, sizes: store.get('off_sizes', {}), active: {}, ready: null, cancelFlag: false,
+  init: function(){
+    var me = this;
+    if (!me.ok) return Promise.resolve();
+    if (!me.ready) me.ready = caches.open(me.CACHE).then(function(c){ return c.keys(); }).then(function(ks){
+      me.set = {}; ks.forEach(function(k){ me.set[k.url] = 1; });
+    }).catch(function(){ me.ok = false; });
+    return me.ready;
+  },
+  has: function(url){ return !!this.set[url]; },
+  fmt: function(b){
+    if (!b) return '—';
+    var mb = b / 1048576;
+    if (mb >= 1024) return (mb/1024).toFixed(2) + ' جيغا';
+    return (mb >= 10 ? Math.round(mb) : mb.toFixed(1)) + ' ميغا';
+  },
+  size: function(url){
+    var me = this;
+    if (me.sizes[url]) return Promise.resolve(me.sizes[url]);
+    return fetch(url, {method:'HEAD', mode:'cors'}).then(function(r){
+      var n = parseInt(r.headers.get('content-length')||'0',10);
+      if (n){ me.sizes[url] = n; store.set('off_sizes', me.sizes); }
+      return n;
+    }).catch(function(){ return 0; });
+  },
+  save: function(url, onProg){
+    var me = this;
+    if (me.active[url]) return me.active[url];
+    var ctl = new AbortController();
+    var pr = fetch(url, {mode:'cors', signal: ctl.signal}).then(function(r){
+      if (!r.ok) throw new Error('http ' + r.status);
+      var total = parseInt(r.headers.get('content-length')||'0',10) || me.sizes[url] || 0;
+      if (!r.body || !r.body.getReader) return r.blob().then(function(b){ return {b:b,total:total}; });
+      var rd = r.body.getReader(), parts = [], got = 0;
+      return (function pump(){
+        return rd.read().then(function(x){
+          if (x.done) return {b: new Blob(parts, {type:'audio/mpeg'}), total: total};
+          parts.push(x.value); got += x.value.length;
+          if (onProg) onProg(got, total);
+          return pump();
+        });
+      })();
+    }).then(function(o){
+      if (o.total && o.b.size < o.total * 0.98) throw new Error('incomplete');
+      me.sizes[url] = o.b.size; store.set('off_sizes', me.sizes);
+      return caches.open(me.CACHE).then(function(c){
+        return c.put(url, new Response(o.b, {status:200, headers:{'Content-Type':'audio/mpeg','Content-Length':String(o.b.size)}}));
+      });
+    }).then(function(){
+      me.set[url] = 1; delete me.active[url];
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){});
+    }, function(e){ delete me.active[url]; throw e; });
+    pr.abort = function(){ ctl.abort(); };
+    me.active[url] = pr;
+    return pr;
+  },
+  remove: function(url){
+    var me = this;
+    return caches.open(me.CACHE).then(function(c){ return c.delete(url); }).then(function(){ delete me.set[url]; });
+  },
+  removeMany: function(urls){
+    var me = this;
+    return Promise.all(urls.map(function(u){ return me.remove(u); }));
+  },
+  blobUrl: function(url){
+    return caches.open(this.CACHE).then(function(c){ return c.match(url); }).then(function(r){
+      return r ? r.blob().then(function(b){ return URL.createObjectURL(b); }) : null;
+    });
+  },
+  usedBytes: function(urls){
+    var me = this, t = 0;
+    urls.forEach(function(u){ if (me.set[u]) t += (me.sizes[u]||0); });
+    return t;
+  }
+};
+Offline.init();
+
 var Player = {
   audio: new Audio(),
   queue: null,
+  _blob: null,
+  _src: function(url){
+    var me = this;
+    if (me._blob){ try{ URL.revokeObjectURL(me._blob); }catch(e){} me._blob = null; }
+    return Offline.init().then(function(){
+      if (!Offline.has(url)) return url;
+      return Offline.blobUrl(url).then(function(b){ if (b){ me._blob = b; return b; } return url; });
+    });
+  },
+  _play: function(){
+    var me = this;
+    this.audio.play().catch(function(){
+      var u = me.queue && me.queue.url;
+      toast((!navigator.onLine && u && !Offline.has(u)) ? 'غير محمّلة — حمّلها أولًا للاستماع بدون إنترنت' : 'تعذر التشغيل — تحقق من الإنترنت');
+    });
+  },
   playSurah: function(reciterId, surahN, surahName){
     var r = RECITERS.find(function(x){return x.id===reciterId;});
     if (!r) return;
-    this.queue = {reciter: r, n: surahN, name: surahName};
-    this.audio.src = surahUrl(r, surahN);
-    this.audio.play().catch(function(){ toast('تعذر التشغيل — تحقق من الإنترنت'); });
+    var url = surahUrl(r, surahN), me = this;
+    this.queue = {reciter: r, n: surahN, name: surahName, url: url};
     this.render();
+    this._src(url).then(function(src){
+      if (!me.queue || me.queue.url !== url) return;
+      me.audio.src = src; me._play();
+    });
   },
   playAyah: function(globalN, label){
     this.queue = {ayah: true, name: label};
     this.audio.src = 'https://cdn.islamic.network/quran/audio/128/ar.alafasy/' + globalN + '.mp3';
-    this.audio.play().catch(function(){ toast('تعذر التشغيل — تحقق من الإنترنت'); });
+    this._play();
     this.render();
   },
   step: function(dir){

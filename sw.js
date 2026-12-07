@@ -1,7 +1,9 @@
 /* صلوات — service worker: عمل كامل بدون إنترنت */
-var SHELL = 'zad-shell-v10';
+var SHELL = 'zad-shell-v11';
 var DATA = 'zad-data-v7';
 var MEDIA = 'zad-media-v7';
+var OFFLINE = 'zad-offline-v1';
+var DATA_FILES = ['data/quran-hafs.json','data/quran-warsh.json','data/tafsir-muyassar.json','data/hadith-bukhari.json','data/hadith-muslim.json','data/hadith-nawawi.json','data/hadith-qudsi.json'];
 
 var SHELL_FILES = [
   './', 'index.html', 'css/style.css',
@@ -9,7 +11,7 @@ var SHELL_FILES = [
   'js/screens-tools.js', 'js/screens-more.js', 'js/app.js',
   'manifest.webmanifest',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
-  'assets/adhan1.mp3', 'assets/adhan2.mp3',
+  'assets/adhan1.mp3', 'assets/adhan2.mp3', 'assets/adhan3.mp3', 'assets/adhan4.mp3',
   'fonts/tajawal-400.woff2', 'fonts/tajawal-500.woff2', 'fonts/tajawal-700.woff2', 'fonts/tajawal-800.woff2',
   'fonts/tajawal-400-latin.woff2', 'fonts/tajawal-500-latin.woff2', 'fonts/tajawal-700-latin.woff2', 'fonts/tajawal-800-latin.woff2',
   'fonts/amiri-400.woff2', 'fonts/amiri-700.woff2', 'fonts/amiri-400-latin.woff2', 'fonts/amiri-700-latin.woff2',
@@ -17,18 +19,28 @@ var SHELL_FILES = [
 ];
 
 self.addEventListener('install', function(e){
-  e.waitUntil(caches.open(SHELL).then(function(c){ return c.addAll(SHELL_FILES); }).then(function(){ return self.skipWaiting(); }));
+  e.waitUntil(caches.open(SHELL).then(function(c){ return c.addAll(SHELL_FILES); }).then(function(){ return self.skipWaiting(); })
+    .then(function(){
+      // المصحف والحديث والتفسير: تُحفظ كلها للعمل بدون إنترنت (لا يفشل التثبيت إن تعذّر أحدها)
+      return caches.open(DATA).then(function(c){
+        return Promise.all(DATA_FILES.map(function(f){
+          return c.match(f).then(function(h){ return h || fetch(f).then(function(r){ if (r.ok) return c.put(f, r); }); }).catch(function(){});
+        }));
+      });
+    }));
 });
 self.addEventListener('activate', function(e){
   e.waitUntil(
     caches.keys().then(function(keys){
-      return Promise.all(keys.filter(function(k){ return [SHELL,DATA,MEDIA].indexOf(k)===-1; }).map(function(k){ return caches.delete(k); }));
+      return Promise.all(keys.filter(function(k){ return [SHELL,DATA,MEDIA,OFFLINE].indexOf(k)===-1; }).map(function(k){ return caches.delete(k); }));
     }).then(function(){ return self.clients.claim(); })
   );
 });
 self.addEventListener('fetch', function(e){
   var url = new URL(e.request.url);
   if (e.request.method !== 'GET') return;
+  // الصوتيات الخارجية (القرّاء): لا يعالجها الـ SW، التحميل يتم من التطبيق نفسه
+  if (url.origin !== location.origin && /\.(mp3|ogg|wav)$/.test(url.pathname)) return;
 
   // data JSON: cache-first (تعمل بدون نت بعد أول زيارة)
   if (url.pathname.indexOf('/data/') > -1){

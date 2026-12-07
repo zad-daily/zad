@@ -5,11 +5,132 @@ function renderAudio(){
   var v = $('#view');
   var favR = store.get('fav_reciters', []);
   var cur = store.get('reciter', 'alafasy');
+  var onlyDl = false, surahData = null, prog = {};
   v.innerHTML =
-    '<div class="screen-head"><h1>القرآن المسموع</h1><p>تلاوات كاملة — تحتاج إنترنت للتشغيل</p></div>' +
+    '<div class="screen-head"><h1>القرآن المسموع</h1><p>حمّل السور لتسمعها بدون إنترنت</p></div>' +
     '<div class="chips" id="r-chips"></div>' +
+    '<div class="card flat" id="off-panel"></div>' +
     '<div class="search">'+ICONS.search+'<input id="sr" type="text" placeholder="ابحث عن سورة…"></div>' +
     '<div id="audio-list"><div class="empty-note">جارٍ التحميل…</div></div>';
+
+  function R(){ return RECITERS.find(function(x){return x.id===cur;}); }
+  function nums(){ var r=R(), o=[]; for (var i=1;i<=114;i++) if (reciterHas(r,i)) o.push(i); return o; }
+  function urlOf(n){ return surahUrl(R(), n); }
+  function alive(){ return !!document.getElementById('off-panel'); }
+  var DLI = '<svg viewBox="0 0 24 24"><path d="M12 4v11"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg>';
+  var OKI = '<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+
+  function sheetBox(title, body, acts){
+    openSheet('<h3>'+title+'</h3><div class="sheet-body" style="font-size:15px;line-height:1.9;font-family:inherit">'+body+'</div>' +
+      acts.map(function(a,i){ return '<button class="sheet-act" data-a="'+i+'">'+a.t+'</button>'; }).join(''));
+    $$('#sheet .sheet-act').forEach(function(b){ b.onclick = function(){ var a=acts[+b.dataset.a]; closeSheet(); if (a.f) a.f(); }; });
+  }
+  function freeTxt(){
+    if (!(navigator.storage && navigator.storage.estimate)) return Promise.resolve('');
+    return navigator.storage.estimate().then(function(e){
+      if (!e.quota) return '';
+      return '<br>المساحة المتاحة للتطبيق: ' + Offline.fmt(Math.max(0, e.quota - (e.usage||0)));
+    }).catch(function(){ return ''; });
+  }
+
+  function paintRow(n){
+    var row = $('#audio-list .row[data-s="'+n+'"]'); if (!row) return;
+    var b = row.querySelector('.dl'), u = urlOf(n), pg = prog[u];
+    var st = Offline.has(u) ? 'ok' : (Offline.active[u] ? 'busy' : '');
+    b.className = 'dl ' + st;
+    b.innerHTML = st==='ok' ? OKI : (st==='busy' ? '<span>'+(pg!=null?pg+'%':'…')+'</span>' : DLI);
+    b.title = st==='ok' ? 'محمّلة — اضغط للحذف' : (st==='busy' ? 'إيقاف' : 'تحميل للاستماع بدون إنترنت');
+  }
+  function paintPanel(){
+    var el = $('#off-panel'); if (!el) return;
+    var all = nums(), urls = all.map(urlOf);
+    var have = urls.filter(function(u){ return Offline.has(u); }).length;
+    var bk = Offline.bulk, running = bk && bk.running && bk.rid===cur;
+    var h = '<div style="padding:12px 14px">';
+    if (!Offline.ok){
+      h += '<div class="muted" style="font-size:13px">التحميل غير مدعوم في هذا المتصفح.</div></div>'; el.innerHTML = h; return;
+    }
+    h += '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>للاستماع بدون إنترنت</b>' +
+         '<span class="muted" style="font-size:12px">'+have+' من '+all.length+' سورة · '+Offline.fmt(Offline.usedBytes(urls))+'</span></div>';
+    if (running){
+      var pc = bk.total ? Math.round(bk.done*100/bk.total) : 0;
+      h += '<div class="dlbar"><i style="width:'+pc+'%"></i></div>' +
+           '<div class="muted" style="font-size:12px;margin:6px 0">جارٍ التحميل: '+bk.done+' / '+bk.total+' · '+Offline.fmt(bk.bytes)+(bk.failed?' · تعذّر '+bk.failed:'')+'</div>' +
+           '<button class="btn-s" id="off-stop">إيقاف التحميل</button>';
+    } else {
+      h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">' +
+        (have<all.length ? '<button class="btn-s gold" id="off-all">تحميل كل السور</button>' : '') +
+        (have ? '<button class="btn-s" id="off-del">حذف تحميلات القارئ</button>' : '') +
+        '<button class="btn-s'+(onlyDl?' gold':'')+'" id="off-only">المحمّل فقط</button></div>';
+      if (bk && bk.rid===cur && bk.msg) h += '<div class="muted" style="font-size:12px;margin-top:8px">'+bk.msg+'</div>';
+    }
+    h += '</div>';
+    el.innerHTML = h;
+    var q = function(i){ return document.getElementById(i); };
+    if (q('off-stop')) q('off-stop').onclick = function(){ Offline.cancelFlag = true; Object.keys(Offline.active).forEach(function(u){ Offline.active[u].abort && Offline.active[u].abort(); }); };
+    if (q('off-only')) q('off-only').onclick = function(){ onlyDl = !onlyDl; paintPanel(); drawList($('#sr').value); };
+    if (q('off-del')) q('off-del').onclick = function(){
+      var rec = R(), us = urls.filter(function(u){ return Offline.has(u); });
+      sheetBox('حذف تحميلات '+esc(rec.name), 'سيتم حذف '+us.length+' سورة ('+Offline.fmt(Offline.usedBytes(us))+') من هذا الجهاز. يمكنك تحميلها مجددًا لاحقًا.',
+        [{t:'حذف', f:function(){ Offline.removeMany(us).then(function(){ paintPanel(); drawList($('#sr').value); toast('تم الحذف'); }); }}, {t:'إلغاء'}]);
+    };
+    if (q('off-all')) q('off-all').onclick = function(){
+      var rec = R(), rid = cur, miss = all.filter(function(n){ return !Offline.has(urlOf(n)); });
+      sheetBox('تحميل كل سور '+esc(rec.name), 'جارٍ حساب الحجم…', [{t:'إلغاء'}]);
+      var tot = 0, idx = 0, unk = 0;
+      function worker(){
+        if (idx >= miss.length) return Promise.resolve();
+        var n = miss[idx++];
+        return Offline.size(surahUrl(rec, n)).then(function(z){ if (z) tot += z; else unk++; return worker(); });
+      }
+      Promise.all([worker(),worker(),worker(),worker(),worker(),worker()]).then(freeTxt.bind(null)).then(function(fr){
+        if (!document.querySelector('#sheet:not(.hidden)')) return;
+        sheetBox('تحميل كل سور '+esc(rec.name),
+          miss.length+' سورة · الحجم الإجمالي ≈ '+Offline.fmt(tot)+(unk?' (+ '+unk+' غير معروفة)':'')+fr+
+          '<br>يُفضّل استخدام الواي فاي. يمكنك إيقاف التحميل في أي وقت.',
+          [{t:'ابدأ التحميل', f:function(){ startBulk(rid, miss); }}, {t:'إلغاء'}]);
+      });
+    };
+  }
+  function startBulk(rid, miss){
+    var rec = RECITERS.find(function(x){return x.id===rid;});
+    var bk = Offline.bulk = {rid:rid, running:true, done:0, total:miss.length, bytes:0, failed:0, msg:''};
+    Offline.cancelFlag = false; var i = 0;
+    function one(){
+      if (Offline.cancelFlag || i >= miss.length) return Promise.resolve();
+      var n = miss[i++], u = surahUrl(rec, n);
+      return Offline.save(u, function(g,t){ prog[u] = t ? Math.round(g*100/t) : null; }).then(function(){
+        bk.done++; bk.bytes += Offline.sizes[u]||0;
+      }, function(){ if (!Offline.cancelFlag){ bk.failed++; } bk.done++; })
+      .then(function(){ delete prog[u]; if (alive()){ if (cur===rid){ paintRow(n); paintPanel(); } } return one(); });
+    }
+    paintPanel();
+    Promise.all([one(), one()]).then(function(){
+      bk.running = false;
+      bk.msg = Offline.cancelFlag ? 'تم الإيقاف.' : (bk.failed ? 'اكتمل مع تعذّر '+bk.failed+' سورة — أعد المحاولة.' : 'اكتمل التحميل ✓');
+      if (alive()){ paintPanel(); drawList($('#sr').value); }
+    });
+  }
+  function rowTap(n, name){
+    var rec = R(), u = urlOf(n);
+    if (Offline.has(u)){
+      sheetBox('سورة '+esc(name), 'محمّلة على الجهاز ('+Offline.fmt(Offline.sizes[u])+').',
+        [{t:'حذف التحميل', f:function(){ Offline.remove(u).then(function(){ paintRow(n); paintPanel(); if (onlyDl) drawList($('#sr').value); }); }}, {t:'إلغاء'}]);
+      return;
+    }
+    if (Offline.active[u]){ Offline.active[u].abort && Offline.active[u].abort(); return; }
+    sheetBox('تحميل سورة '+esc(name), 'جارٍ حساب الحجم…', [{t:'إلغاء'}]);
+    Promise.all([Offline.size(u), freeTxt()]).then(function(r){
+      if (!document.querySelector('#sheet:not(.hidden)')) return;
+      sheetBox('تحميل سورة '+esc(name), esc(rec.name)+' · الحجم ≈ '+(r[0]?Offline.fmt(r[0]):'غير معروف')+r[1],
+        [{t:'تحميل', f:function(){
+          prog[u] = 0; var p = Offline.save(u, function(g,t){ var x = t?Math.round(g*100/t):null; if (x!==prog[u]){ prog[u]=x; if (alive()) paintRow(n); } });
+          paintRow(n);
+          p.then(function(){ delete prog[u]; if (alive()){ paintRow(n); paintPanel(); } toast('تم التحميل ✓'); },
+                 function(){ delete prog[u]; if (alive()) paintRow(n); toast('تعذر التحميل — تحقق من الإنترنت'); });
+        }}, {t:'إلغاء'}]);
+    });
+  }
 
   function drawChips(){
     $('#r-chips').innerHTML = RECITERS.map(function(r){
@@ -17,7 +138,7 @@ function renderAudio(){
       return '<span class="chip'+(r.id===cur?' on':'')+'" data-r="'+r.id+'">'+esc(r.name)+(fav?' ★':'')+'</span>';
     }).join('');
     $$('#r-chips .chip').forEach(function(c){
-      c.onclick = function(){ cur = c.dataset.r; store.set('reciter', cur); drawChips(); drawList($('#sr').value); };
+      c.onclick = function(){ cur = c.dataset.r; store.set('reciter', cur); drawChips(); paintPanel(); drawList($('#sr').value); };
       c.ondblclick = function(){
         var i = favR.indexOf(c.dataset.r);
         if (i>-1) favR.splice(i,1); else favR.push(c.dataset.r);
@@ -26,26 +147,32 @@ function renderAudio(){
     });
   }
   function drawList(filter){
-    var r = RECITERS.find(function(x){return x.id===cur;});
-    loadJSON('data/quran-hafs.json').then(function(d){
+    var r = R();
+    Promise.all([loadJSON('data/quran-hafs.json'), Offline.init()]).then(function(x){
+      var d = x[0]; surahData = d;
+      var list = d.surahs.filter(function(s){
+        return reciterHas(r, s.n) && (!filter || arNorm(s.name).indexOf(arNorm(filter))>-1 || String(s.n)===filter.trim()) &&
+               (!onlyDl || Offline.has(urlOf(s.n)));
+      });
       $('#audio-list').innerHTML =
         '<div class="muted" style="font-size:12px;margin:6px 2px;">'+esc(r.name)+' · '+esc(r.riwaya)+(r.all?'':' · '+r.surahs.length+' سورة متاحة')+'</div>' +
-        '<div class="card flat">' + d.surahs.filter(function(s){
-          return reciterHas(r, s.n) && (!filter || arNorm(s.name).indexOf(arNorm(filter))>-1 || String(s.n)===filter.trim());
-        }).map(function(s){
+        '<div class="card flat">' + (list.length ? list.map(function(s){
           return '<div class="row" data-s="'+s.n+'"><span class="num">'+s.n+'</span>' +
             '<div class="grow"><div class="t">سورة '+esc(s.name)+'</div><div class="s">'+s.type+' · '+s.ayahs.length+' آية</div></div>' +
+            '<button class="dl" aria-label="تحميل"></button>' +
             '<span style="color:var(--gold)">'+ICONS.play+'</span></div>';
-        }).join('') + '</div>';
+        }).join('') : '<div class="empty-note">'+(onlyDl?'لا توجد سور محمّلة لهذا القارئ بعد.':'لا نتائج')+'</div>') + '</div>';
       $$('#audio-list .row').forEach(function(row){
-        row.onclick = function(){
-          var n = parseInt(row.dataset.s,10);
-          Player.playSurah(cur, n, 'سورة ' + d.surahs[n-1].name);
-        };
+        var n = parseInt(row.dataset.s,10), nm = d.surahs[n-1].name;
+        paintRow(n);
+        row.onclick = function(){ Player.playSurah(cur, n, 'سورة ' + nm); };
+        row.querySelector('.dl').onclick = function(ev){ ev.stopPropagation(); rowTap(n, nm); };
       });
     });
   }
   drawChips(); drawList('');
+  Offline.init().then(function(){ if (alive()){ paintPanel(); drawList($('#sr').value); } });
+  paintPanel();
   $('#sr').oninput = function(){ drawList(this.value); };
 }
 
