@@ -3,6 +3,15 @@ function $(s, r){ return (r||document).querySelector(s); }
 function $$(s, r){ return Array.from((r||document).querySelectorAll(s)); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 
+/* مزامنة الإعدادات فورًا مع تطبيق الأندرويد (الأذان يلتزم بمفتاح التنبيهات) */
+function syncNative(){
+  try {
+    if (!window.ZadNative) return;
+    var d = JSON.parse(localStorage.getItem('zad.v1')||'{}'), c = d.city||{};
+    ZadNative.syncSettings(JSON.stringify({adhan:d.adhan||'1', notif:d.notif!==false, method:d.method||'morocco',
+      lat:(typeof c.lat==='number')?c.lat:null, lng:(typeof c.lng==='number')?c.lng:null}));
+  } catch(e){}
+}
 var store = {
   key: 'zad.v1',
   data: null,
@@ -13,7 +22,8 @@ var store = {
     return this.data;
   },
   get: function(k, dflt){ var v = this.load()[k]; return v === undefined ? dflt : v; },
-  set: function(k, v){ this.load()[k] = v; try { localStorage.setItem(this.key, JSON.stringify(this.data)); } catch(e){} }
+  set: function(k, v){ this.load()[k] = v; try { localStorage.setItem(this.key, JSON.stringify(this.data)); } catch(e){}
+    if (k==='notif' || k==='adhan' || k==='city' || k==='method') syncNative(); }
 };
 
 var ICONS = {

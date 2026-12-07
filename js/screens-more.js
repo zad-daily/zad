@@ -152,6 +152,7 @@ function renderSettings(){
         else { store.set('notif', false); toast('رُفض إذن التنبيهات'); renderSettings(); }
       });
     } else { store.set('notif', on); }
+    if (!on && window._adhanPrev){ try{window._adhanPrev.pause();}catch(e){} window._adhanPrev=null; }
   };
   $('#st-vib').onchange = function(){ store.set('vibrate', this.checked); };
 }
