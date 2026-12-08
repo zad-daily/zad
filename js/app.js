@@ -60,7 +60,7 @@ setInterval(function(){
           new Notification('حان الآن وقت صلاة ' + p.n, {body: 'تقبّل الله طاعتكم', icon: 'icons/icon-192.png'});
         }
         if (store.get('adhan_play', true)){
-          var a = new Audio('assets/adhan' + store.get('adhan','1') + '.mp3');
+          var a = new Audio('assets/adhan' + store.get('adhan','6') + '.mp3');
           a.play().catch(function(){});
         }
       }

@@ -12,7 +12,7 @@ function syncNative(){
   try {
     if (!window.ZadNative) return;
     var d = JSON.parse(localStorage.getItem('zad.v1')||'{}'), c = d.city||{};
-    ZadNative.syncSettings(JSON.stringify({adhan:d.adhan||'1', notif:d.notif!==false, off:offList(d.pray_off), method:d.method||'morocco',
+    ZadNative.syncSettings(JSON.stringify({adhan:d.adhan||'6', notif:d.notif!==false, off:offList(d.pray_off), method:d.method||'morocco',
       lat:(typeof c.lat==='number')?c.lat:null, lng:(typeof c.lng==='number')?c.lng:null}));
   } catch(e){}
 }

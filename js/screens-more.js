@@ -89,7 +89,7 @@ function renderSettings(){
   var v = $('#view');
   var city = getCity();
   var method = getMethod();
-  var adhan = store.get('adhan', '1');
+  var adhan = store.get('adhan', '6');
   var vib = store.get('vibrate', true);
   var notif = store.get('notif', true);
   v.innerHTML = '<div class="screen-head"><h1>الإعدادات</h1></div>' +
@@ -104,6 +104,7 @@ function renderSettings(){
     '<div class="card">' +
       '<div class="tgl-row"><div><div class="tt">صوت الأذان</div></div>' +
         '<select id="st-adhan" style="width:auto;">' +
+          '<option value="6"'+(adhan==='6'?' selected':'')+'>أذان صوت مميز (الأذان الافتراضي)</option>' +
           '<option value="1"'+(adhan==='1'?' selected':'')+'>أذان عام</option>' +
           '<option value="2"'+(adhan==='2'?' selected':'')+'>أذان مسجد الحسن الثاني</option>' +
           '<option value="3"'+(adhan==='3'?' selected':'')+'>أذان المسجد النبوي</option>' +
@@ -135,7 +136,7 @@ function renderSettings(){
       return;
     }
     if (window._adhanPrev){ window._adhanPrev.pause(); window._adhanPrev.currentTime = 0; }
-    window._adhanPrev = new Audio('assets/adhan' + store.get('adhan','1') + '.mp3');
+    window._adhanPrev = new Audio('assets/adhan' + store.get('adhan','6') + '.mp3');
     window._adhanPrev.onended = function(){ window._adhanPrev = null; prevBtn.textContent = '▶ استماع للأذان'; };
     window._adhanPrev.play().then(function(){
       prevBtn.textContent = '⏹ إيقاف';
@@ -168,7 +169,7 @@ function renderSources(){
     '<li><b>صحيح البخاري ومسلم:</b> نصوص الكتابين الصحيحين من قاعدة بيانات sunnah.com المفتوحة؛ المتون نصوص تراثية في الملكية العامة، والكتابان أصح كتب الحديث.</li>' +
     '<li><b>الأربعون النووية والأحاديث القدسية:</b> عبر hadith-api (الملكية العامة Unlicense) من مصادر sunnah.com.</li>' +
     '<li><b>التلاوات:</b> خدمة mp3quran.net المجانية — العفاسي وعبد الباسط والمنشاوي والحصري وماهر المعيقلي وعلي جابر (حفص)، وعمر القزابري ويونس اسويلص والعيون الكوشي (ورش، المغرب). وتلاوة محمد الجابري الحياني (ورش، المغرب) من أرشيف archive.org. التشغيل يتطلب إنترنت.</li>' +
-    '<li><b>الأذان:</b> «أذان عام» — تسجيل Beautiful adhan، رخصة CC0 (ملكية عامة، Wikimedia Commons، باسم Adam-synagda). «أذان مسجد الحسن الثاني» — تسجيل ميداني من الدار البيضاء، مرخّص برخصة المشاع الإبداعي CC BY-SA (Wikimedia Commons): يُستخدم مع النسبة إلى صاحبه Fraguando وليس في الملكية العامة. «أذان المسجد النبوي» — تسجيل من المدينة المنورة، مرخّص برخصة المشاع الإبداعي CC BY 3.0 (FreeSound/Wikimedia Commons، باسم ejaz215). «أذان عاقب عزيز» — مرخّص برخصة المشاع الإبداعي CC BY-SA 4.0 (Wikimedia Commons، باسم Atcovi). «أذان المسجد الحرام» — أذان المغرب من المسجد الحرام بمكة (فبراير 2012)، تسجيل 3omar Faruq، مرخّص برخصة المشاع الإبداعي CC BY 3.0 (Wikimedia Commons، تمت مراجعة الرخصة)؛ اقتُطع الأذان من التسجيل مع تخفيف الضجيج وضبط مستوى الصوت.</li>' +
+    '<li><b>الأذان:</b> «أذان صوت مميز» (الافتراضي) — تسجيل «call to prayer» للمستخدم wshintani على FreeSound، رخصة CC0 (ملكية عامة، يمكن استخدامه بلا نسبة)؛ أُجريت عليه معالجة: إزالة الضجيج وضبط مستوى الصوت. «أذان عام» — تسجيل Beautiful adhan، رخصة CC0 (ملكية عامة، Wikimedia Commons، باسم Adam-synagda). «أذان مسجد الحسن الثاني» — تسجيل ميداني من الدار البيضاء، مرخّص برخصة المشاع الإبداعي CC BY-SA (Wikimedia Commons): يُستخدم مع النسبة إلى صاحبه Fraguando وليس في الملكية العامة. «أذان المسجد النبوي» — تسجيل من المدينة المنورة، مرخّص برخصة المشاع الإبداعي CC BY 3.0 (FreeSound/Wikimedia Commons، باسم ejaz215). «أذان عاقب عزيز» — مرخّص برخصة المشاع الإبداعي CC BY-SA 4.0 (Wikimedia Commons، باسم Atcovi). «أذان المسجد الحرام» — أذان المغرب من المسجد الحرام بمكة (فبراير 2012)، تسجيل 3omar Faruq، مرخّص برخصة المشاع الإبداعي CC BY 3.0 (Wikimedia Commons، تمت مراجعة الرخصة)؛ اقتُطع الأذان من التسجيل مع تخفيف الضجيج وضبط مستوى الصوت.</li>' +
     '<li><b>الأذكار والأدعية:</b> من حصن المسلم ونصوص القرآن والسنة الصحيحة.</li>' +
     '<li><b>مواقيت الصلاة:</b> تُحسب على جهازك بدون إنترنت (خوارزمية PrayTimes، ملكية عامة) بزوايا وزارة الأوقاف المغربية افتراضيًا.</li>' +
     '<li><b>الخطوط:</b> Amiri وTajawal — رخصة الخطوط المفتوحة OFL.</li>' +
