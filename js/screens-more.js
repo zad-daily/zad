@@ -116,6 +116,8 @@ function renderSettings(){
     '<div class="card">' +
       '<div class="tgl-row"><div><div class="tt">تنبيهات الصلاة</div><div class="ts">تعمل والتطبيق مفتوح أو مثبّت</div></div>' +
         '<label class="switch"><input type="checkbox" id="st-notif"'+(notif?' checked':'')+'><i></i></label></div>' +
+      (window.ZadNative && window.ZadNative.hasRemind ? '<div class="tgl-row"><div><div class="tt">تذكير بالتسبيح قبل الأذان</div><div class="ts">إشعار قبل كل أذان بـ 5 دقائق</div></div>' +
+        '<label class="switch"><input type="checkbox" id="st-remind"'+(store.get('remind', true)?' checked':'')+'><i></i></label></div>' : '') +
       '<div class="tgl-row"><div><div class="tt">الاهتزاز</div><div class="ts">في المسبحة والأذكار</div></div>' +
         '<label class="switch"><input type="checkbox" id="st-vib"'+(vib?' checked':'')+'><i></i></label></div>' +
     '</div>' +
@@ -155,6 +157,7 @@ function renderSettings(){
     } else { store.set('notif', on); }
     if (!on && window._adhanPrev){ try{window._adhanPrev.pause();}catch(e){} window._adhanPrev=null; }
   };
+  if ($('#st-remind')) $('#st-remind').onchange = function(){ store.set('remind', this.checked); toast(this.checked ? 'تذكير التسبيح مفعّل' : 'تذكير التسبيح متوقف'); };
   $('#st-vib').onchange = function(){ store.set('vibrate', this.checked); };
 }
 

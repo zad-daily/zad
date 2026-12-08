@@ -12,7 +12,7 @@ function syncNative(){
   try {
     if (!window.ZadNative) return;
     var d = JSON.parse(localStorage.getItem('zad.v1')||'{}'), c = d.city||{};
-    ZadNative.syncSettings(JSON.stringify({adhan:d.adhan||'6', notif:d.notif!==false, off:offList(d.pray_off), method:d.method||'morocco',
+    ZadNative.syncSettings(JSON.stringify({remind:d.remind!==false, adhan:d.adhan||'6', notif:d.notif!==false, off:offList(d.pray_off), method:d.method||'morocco',
       lat:(typeof c.lat==='number')?c.lat:null, lng:(typeof c.lng==='number')?c.lng:null}));
   } catch(e){}
 }
@@ -27,7 +27,7 @@ var store = {
   },
   get: function(k, dflt){ var v = this.load()[k]; return v === undefined ? dflt : v; },
   set: function(k, v){ this.load()[k] = v; try { localStorage.setItem(this.key, JSON.stringify(this.data)); } catch(e){}
-    if (k==='notif' || k==='pray_off' || k==='adhan' || k==='city' || k==='method') syncNative(); }
+    if (k==='notif' || k==='pray_off' || k==='adhan' || k==='remind' || k==='city' || k==='method') syncNative(); }
 };
 
 var ICONS = {
