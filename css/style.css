@@ -273,10 +273,10 @@ label.lbl{display:block;font-size:12.5px;color:var(--muted);margin:14px 0 6px;}
 .mushaf-head .chev{cursor:pointer;color:var(--gold);flex:none;display:flex;}
 .mushaf-head .mh-name{font-family:'Amiri',serif;font-weight:700;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .mushaf-head .mh-sub{font-size:12px;color:var(--muted);margin-top:2px;}
-.mushaf{height:calc(100vh - 300px);min-height:300px;overflow-y:auto;overscroll-behavior:contain;padding:0 2px;scrollbar-width:none;}
-.mushaf::-webkit-scrollbar{display:none;}
+.mushaf{padding:0 2px;}
+
 .m-page{position:relative;background:#fffdf7;border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:12px;box-shadow:var(--shadow);}
-.m-page img{display:block;width:100%;aspect-ratio:843/1140;object-fit:cover;background:#fffdf7;}
+.m-page img{display:block;width:100%;aspect-ratio:843/1140;object-fit:contain;background:#fffdf7;}
 .m-page .m-num{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);font-size:11px;color:#7a6a45;background:rgba(255,253,246,.92);border:1px solid rgba(120,90,20,.18);border-radius:999px;padding:1px 10px;}
 .mushaf-bar{position:sticky;bottom:6px;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px 10px;box-shadow:var(--shadow);}
 .mbtn{background:none;border:none;color:var(--gold);font-family:'Tajawal',sans-serif;font-size:14px;font-weight:700;padding:8px 10px;cursor:pointer;}
