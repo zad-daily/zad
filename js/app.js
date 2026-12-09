@@ -12,19 +12,22 @@ function route(){
   var s = parts[0] || 'home';
   $$('.nav-btn').forEach(function(b){
     var k = b.dataset.nav;
-    b.classList.toggle('on', k === s || (s==='quran-text' && k==='quran') || (s==='tasbih'||s==='qibla'||s==='adhkar'||s==='duas'||s==='stories'||s==='khatma'||s==='prayerlog'||s==='settings'||s==='sources') && k==='more');
+    b.classList.toggle('on', k === s || (s==='warsh' && k==='quran') || (s==='tasbih'||s==='qibla'||s==='adhkar'||s==='duas'||s==='stories'||s==='khatma'||s==='prayerlog'||s==='settings'||s==='sources') && k==='more');
   });
   clearInterval(homeTimer);
   if (qiblaHandler){ window.removeEventListener('deviceorientation', qiblaHandler); window.removeEventListener('deviceorientationabsolute', qiblaHandler); qiblaHandler = null; }
   window.scrollTo(0,0);
+  document.body.classList.remove('immersive','chrome-on');
+  document.documentElement.classList.remove('m-snap');
   switch (s){
     case 'home': renderHome(); break;
     case 'quran':
       if (parts[1] === 'p' && parts[2]) renderQuranReader(0, parts[2]);
       else if (parts[1]) renderQuranReader(parts[1]);
-      else renderQuran();
+      else renderQuranReader(0);
       break;
-    case 'quran-text': renderQuranText(parts[1]); break;
+    case 'warsh': parts[1] ? renderWarshText(parts[1]) : renderWarsh(); break;
+    case 'quran-text': location.replace('#/quran'); break;
     case 'audio': renderAudio(); break;
     case 'hadith':
       if (parts[1]==='search') renderHadithSearch();
