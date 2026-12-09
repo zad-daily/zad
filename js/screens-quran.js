@@ -221,12 +221,20 @@ function mushafMapData(){
   if (!mushafMapCache) mushafMapCache = loadJSON('data/mushaf.json');
   return mushafMapCache;
 }
-function mushafUrl(p){ return MUSHAF_CDN + p + '.jpg'; }
+// داخل تطبيق الأندرويد: الصفحات مضمّنة في التطبيق (mushaf/<n>.webp) وتعمل من أول تشغيل بدون إنترنت
+var MUSHAF_LOCAL = (function(){ try { return !!window.ZadNative; } catch(e){ return false; } })();
+function mushafUrl(p){ return MUSHAF_LOCAL ? ('mushaf/' + p + '.webp') : (MUSHAF_CDN + p + '.jpg'); }
+function mushafImgError(img){
+  if (!img || img.dataset.fb === '1') return;
+  img.dataset.fb = '1';
+  var p = img.closest('.m-page');
+  if (p) img.src = MUSHAF_CDN + p.dataset.p + '.jpg';
+}
 
 function mushafPageHtml(p){
   if (p < 1 || p > MUSHAF_TOTAL) return '';
   return '<div class="m-page" data-p="' + p + '">' +
-    '<img src="' + mushafUrl(p) + '" alt="صفحة ' + p + '" loading="lazy" decoding="async">' +
+    '<img src="' + mushafUrl(p) + '" alt="صفحة ' + p + '" loading="lazy" decoding="async" onerror="mushafImgError(this)">' +
     '<span class="m-num">' + p + '</span></div>';
 }
 
