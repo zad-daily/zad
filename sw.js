@@ -1,7 +1,8 @@
 /* صلوات — service worker: عمل كامل بدون إنترنت */
-var SHELL = 'zad-shell-v17';
+var SHELL = 'zad-shell-v18';
 var DATA = 'zad-data-v7';
 var MEDIA = 'zad-media-v7';
+var MUSHAF = 'zad-mushaf-v1';
 var OFFLINE = 'zad-offline-v1';
 var DATA_FILES = ['data/quran-hafs.json','data/quran-warsh.json','data/tafsir-muyassar.json','data/hadith-bukhari.json','data/hadith-muslim.json','data/hadith-nawawi.json','data/hadith-qudsi.json'];
 
@@ -15,7 +16,7 @@ var SHELL_FILES = [
   'fonts/tajawal-400.woff2', 'fonts/tajawal-500.woff2', 'fonts/tajawal-700.woff2', 'fonts/tajawal-800.woff2',
   'fonts/tajawal-400-latin.woff2', 'fonts/tajawal-500-latin.woff2', 'fonts/tajawal-700-latin.woff2', 'fonts/tajawal-800-latin.woff2',
   'fonts/amiri-400.woff2', 'fonts/amiri-700.woff2', 'fonts/amiri-400-latin.woff2', 'fonts/amiri-700-latin.woff2',
-  'data/adhkar.json', 'data/duas.json', 'data/stories.json'
+  'data/adhkar.json', 'data/duas.json', 'data/stories.json', 'data/mushaf.json'
 ];
 
 self.addEventListener('install', function(e){
@@ -32,7 +33,7 @@ self.addEventListener('install', function(e){
 self.addEventListener('activate', function(e){
   e.waitUntil(
     caches.keys().then(function(keys){
-      return Promise.all(keys.filter(function(k){ return [SHELL,DATA,MEDIA,OFFLINE].indexOf(k)===-1; }).map(function(k){ return caches.delete(k); }));
+      return Promise.all(keys.filter(function(k){ return [SHELL,DATA,MEDIA,OFFLINE,MUSHAF].indexOf(k)===-1; }).map(function(k){ return caches.delete(k); }));
     }).then(function(){ return self.clients.claim(); })
   );
 });
@@ -49,6 +50,25 @@ self.addEventListener('fetch', function(e){
         return c.match(e.request).then(function(hit){
           var net = fetch(e.request).then(function(r){ if (r.ok) c.put(e.request, r.clone()); return r; }).catch(function(){ return hit; });
           return hit || net;
+        });
+      })
+    );
+    return;
+  }
+  // صفحات المصحف من الشبكة الخارجية: تُحفظ عند القراءة (بحد أقصى ٨٠ صفحة) لتعمل بدون إنترنت
+  if (/quran-pages-images/.test(url.hostname + url.pathname)){
+    e.respondWith(
+      caches.open(MUSHAF).then(function(c){
+        return c.match(e.request).then(function(hit){
+          if (hit) return hit;
+          return fetch(e.request).then(function(r){
+            if (r && r.ok){
+              c.put(e.request, r.clone()).then(function(){ return c.keys(); }).then(function(ks){
+                if (ks.length > 80) return c.delete(ks[0]);
+              }).catch(function(){});
+            }
+            return r;
+          });
         });
       })
     );
