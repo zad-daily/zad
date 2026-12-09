@@ -12,14 +12,19 @@ function route(){
   var s = parts[0] || 'home';
   $$('.nav-btn').forEach(function(b){
     var k = b.dataset.nav;
-    b.classList.toggle('on', k === s || (s==='tasbih'||s==='qibla'||s==='adhkar'||s==='duas'||s==='stories'||s==='khatma'||s==='prayerlog'||s==='settings'||s==='sources') && k==='more');
+    b.classList.toggle('on', k === s || (s==='quran-text' && k==='quran') || (s==='tasbih'||s==='qibla'||s==='adhkar'||s==='duas'||s==='stories'||s==='khatma'||s==='prayerlog'||s==='settings'||s==='sources') && k==='more');
   });
   clearInterval(homeTimer);
   if (qiblaHandler){ window.removeEventListener('deviceorientation', qiblaHandler); window.removeEventListener('deviceorientationabsolute', qiblaHandler); qiblaHandler = null; }
   window.scrollTo(0,0);
   switch (s){
     case 'home': renderHome(); break;
-    case 'quran': parts[1] ? renderQuranReader(parts[1]) : renderQuran(); break;
+    case 'quran':
+      if (parts[1] === 'p' && parts[2]) renderQuranReader(0, parts[2]);
+      else if (parts[1]) renderQuranReader(parts[1]);
+      else renderQuran();
+      break;
+    case 'quran-text': renderQuranText(parts[1]); break;
     case 'audio': renderAudio(); break;
     case 'hadith':
       if (parts[1]==='search') renderHadithSearch();
