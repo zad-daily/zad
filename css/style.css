@@ -281,3 +281,9 @@ label.lbl{display:block;font-size:12.5px;color:var(--muted);margin:14px 0 6px;}
 .mushaf-bar{position:sticky;bottom:76px;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px 10px;box-shadow:var(--shadow);}
 .mbtn{background:none;border:none;color:var(--gold);font-family:'Tajawal',sans-serif;font-size:14px;font-weight:700;padding:8px 10px;cursor:pointer;}
 .mpos{background:var(--card2);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:7px 14px;font-family:'Tajawal',sans-serif;font-size:13px;font-weight:700;cursor:pointer;}
+
+/* مؤقّت النوم في مشغّل الصوت */
+.psleep{font-size:11px;color:var(--gold);font-weight:700;margin-top:4px;}
+/* بطاقة الورد اليومي */
+#wird-card{cursor:pointer;}
+#wird-card:active{transform:scale(.99);}
