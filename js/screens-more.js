@@ -21,7 +21,19 @@ function renderKhatma(){
       '<input type="number" id="kh-page" min="1" max="'+total+'" value="'+k.page+'">' +
       '<label class="lbl">أريد الختم خلال (أيام)</label>' +
       '<input type="number" id="kh-days" min="1" max="365" value="'+k.days+'">' +
-      '<div class="btnrow"><button class="btn small" id="kh-save">حفظ</button></div>';
+      '<div class="btnrow"><button class="btn small" id="kh-save">حفظ</button></div>' +
+      (function(){ var w = Wird.today(); return '<div class="card" style="margin-top:12px;">' +
+        '<div style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:8px;">الورد اليومي</div>' +
+        '<div class="muted" style="font-size:13px;line-height:2;">صفحات اليوم: ' + w.pages + ' / ' + w.target +
+        '<br>سلسلة الأيام: ' + w.streak + ' · أفضل سلسلة: ' + w.best + '</div>' +
+        '<label class="lbl">هدف الورد اليومي (صفحات)</label>' +
+        '<input type="number" id="wd-target" min="1" max="604" value="' + w.target + '">' +
+        '<div class="btnrow"><button class="btn small" id="wd-save">حفظ الهدف</button></div></div>'; })();
+    var ws = $('#wd-save');
+    if (ws) ws.onclick = function(){
+      Wird.setTarget(parseInt($('#wd-target').value || '4', 10));
+      toast('حُفظ هدف الورد'); draw();
+    };
     $('#kh-save').onclick = function(){
       k.page = Math.max(1, Math.min(total, parseInt($('#kh-page').value||'1',10)));
       k.days = Math.max(1, Math.min(365, parseInt($('#kh-days').value||'30',10)));
