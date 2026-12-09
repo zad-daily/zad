@@ -1,5 +1,5 @@
 /* صلوات — service worker: عمل كامل بدون إنترنت */
-var SHELL = 'zad-shell-v24';
+var SHELL = 'zad-shell-v25';
 var DATA = 'zad-data-v7';
 var MEDIA = 'zad-media-v7';
 var MUSHAF = 'zad-mushaf-v1';
@@ -48,6 +48,8 @@ self.addEventListener('fetch', function(e){
   // الصوتيات الخارجية (القرّاء): لا يعالجها الـ SW، التحميل يتم من التطبيق نفسه
   if (url.origin !== location.origin && /\.(mp3|ogg|wav)$/.test(url.pathname)) return;
 
+  // صفحات المصحف المضمّنة في تطبيق الأندرويد: لا يتدخل الـ SW، يخدمها التطبيق من assets
+  if (/\/mushaf\/[0-9]{1,3}\.webp$/.test(url.pathname)) return;
   // فتح التطبيق: من الشبكة أولًا حتى يصل أي تحديث، ومع انقطاع النت من الذاكرة
   if (e.request.mode === 'navigate'){
     e.respondWith(
