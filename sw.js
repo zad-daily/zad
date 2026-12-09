@@ -1,5 +1,5 @@
 /* صلوات — service worker: عمل كامل بدون إنترنت */
-var SHELL = 'zad-shell-v21';
+var SHELL = 'zad-shell-v22';
 var DATA = 'zad-data-v7';
 var MEDIA = 'zad-media-v7';
 var MUSHAF = 'zad-mushaf-v1';
@@ -20,7 +20,12 @@ var SHELL_FILES = [
 ];
 
 self.addEventListener('install', function(e){
-  e.waitUntil(caches.open(SHELL).then(function(c){ return c.addAll(SHELL_FILES); }).then(function(){ return self.skipWaiting(); })
+  // تُجلب ملفات الواجهة من الشبكة متجاوزةً ذاكرة المتصفح، حتى لا يبقى إصدار قديم بعد كل تحديث
+  e.waitUntil(caches.open(SHELL).then(function(c){
+      return Promise.all(SHELL_FILES.map(function(f){
+        return fetch(f, { cache: 'reload' }).then(function(r){ if (r && r.ok) return c.put(f, r); }).catch(function(){});
+      }));
+    }).then(function(){ return self.skipWaiting(); })
     .then(function(){
       // المصحف والحديث والتفسير: تُحفظ كلها للعمل بدون إنترنت (لا يفشل التثبيت إن تعذّر أحدها)
       return caches.open(DATA).then(function(c){
@@ -43,6 +48,16 @@ self.addEventListener('fetch', function(e){
   // الصوتيات الخارجية (القرّاء): لا يعالجها الـ SW، التحميل يتم من التطبيق نفسه
   if (url.origin !== location.origin && /\.(mp3|ogg|wav)$/.test(url.pathname)) return;
 
+  // فتح التطبيق: من الشبكة أولًا حتى يصل أي تحديث، ومع انقطاع النت من الذاكرة
+  if (e.request.mode === 'navigate'){
+    e.respondWith(
+      fetch(e.request).then(function(r){
+        if (r && r.ok){ var cl = r.clone(); caches.open(SHELL).then(function(c){ c.put('index.html', cl); }); }
+        return r;
+      }).catch(function(){ return caches.match('index.html').then(function(h){ return h || caches.match('./'); }); })
+    );
+    return;
+  }
   // data JSON: cache-first (تعمل بدون نت بعد أول زيارة)
   if (url.pathname.indexOf('/data/') > -1){
     e.respondWith(
