@@ -69,6 +69,13 @@ function renderHome(){
     '</div>' +
     '<div class="card ptimes">' + cells + '</div>' +
     '<div class="card"><div class="daily">﴿ ' + ay.t + ' ﴾</div><div class="daily-src">' + ay.r + '</div></div>' +
+    (function(){ var w = Wird.today(); return '<div class="card tap" id="wird-card">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">' +
+        '<div><div style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:6px;">وردك اليوم</div>' +
+        '<div style="font-size:15px;font-weight:700;">' + w.pages + ' / ' + w.target + ' صفحة</div>' +
+        '<div class="muted" style="font-size:12px;margin-top:4px;">سلسلة ' + w.streak + ' يوم · أفضل ' + w.best + ' يوم</div></div>' +
+        '<span class="count-pill">' + (w.pages >= w.target ? 'تم' : (w.target - w.pages) + ' متبقية') + '</span>' +
+      '</div></div>'; })() +
     '<div class="card tap" id="hadith-day"><div style="font-size:12px;color:var(--gold);margin-bottom:8px;font-weight:700;">حديث اليوم</div><div class="htext" style="font-size:16px;" id="hadith-day-t">…</div></div>' +
     '<div class="qgrid" style="margin-top:14px;">' +
       qtile('quran','المصحف','#/quran') + qtile('audio','الاستماع','#/audio') + qtile('beads','المسبحة','#/tasbih') +
@@ -77,6 +84,7 @@ function renderHome(){
     '</div>';
 
   $('#city-chip').onclick = cityPicker;
+  var wc = $('#wird-card'); if (wc) wc.onclick = function(){ location.hash = '#/khatma'; };
   $$('.pbell[data-k]').forEach(function(b){
     b.onclick = function(){
       var k = b.dataset.k, nm = (ZAD_PRAYERS.filter(function(p){return p.k===k;})[0]||{}).n;
@@ -254,6 +262,7 @@ function drawMushaf(m, start){
     $('#mq-sub').textContent = 'صفحة ' + cur + ' من ' + MUSHAF_TOTAL;
     $('#mq-pos').textContent = cur + ' / ' + MUSHAF_TOTAL;
     store.set('mushafPage', cur);
+    if (typeof Wird !== 'undefined') Wird.touchPage(cur);
     if (names){
       var sn = m.pageSurah[cur - 1] || 1;
       var st = m.startPage && m.startPage[cur - 1];
@@ -361,8 +370,10 @@ function renderQuranText(n){
           '<h3>سورة ' + esc(s.name) + ' · الآية ' + a + '</h3>' +
           '<button class="sheet-act" data-x="play">' + ICONS.play + ' استماع (العفاسي)</button>' +
           '<button class="sheet-act" data-x="tafsir">' + ICONS.tafsir + ' التفسير الميسر</button>' +
+          '<button class="sheet-act" data-x="trans">' + ICONS.tafsir + ' الترجمة (فرنسية / إنجليزية)</button>' +
           '<button class="sheet-act" data-x="copy">' + ICONS.copy + ' نسخ الآية</button>' +
           '<button class="sheet-act" data-x="share">' + ICONS.share + ' مشاركة</button>' +
+          '<button class="sheet-act" data-x="img">' + ICONS.share + ' مشاركة كصورة</button>' +
           '<button class="sheet-act" data-x="bm">' + ICONS.bookmark + ' حفظ علامة قراءة هنا</button>'
         );
         $$('#sheet [data-x]').forEach(function(b){
@@ -376,7 +387,17 @@ function renderQuranText(n){
               else navigator.clipboard.writeText(txt).then(function(){ toast('نُسخت الآية للمشاركة'); });
               closeSheet();
             }
+            else if (x === 'img'){ closeSheet(); shareAyahImage(s.ayahs[a-1], 'سورة ' + s.name + ' · الآية ' + a); }
             else if (x === 'bm'){ store.set('bookmark', { s: n, a: a }); toast('حُفظت العلامة'); closeSheet(); }
+            else if (x === 'trans'){
+              openSheet('<h3>الترجمة</h3><div class="sheet-body">جارٍ التحميل…</div>');
+              translationFor(n, a).then(function(h){
+                var b = $('#sheet .sheet-body'); if (!b) return;
+                b.innerHTML = '<div style="color:var(--gold2);margin-bottom:14px;">' + esc(s.ayahs[a - 1]) + '</div>' + h;
+              }).catch(function(){
+                var b = $('#sheet .sheet-body'); if (b) b.innerHTML = 'تعذر تحميل الترجمة. تحقق من الاتصال بالإنترنت.';
+              });
+            }
             else if (x === 'tafsir'){
               openSheet('<h3>التفسير الميسر</h3><div class="sheet-body">جارٍ التحميل…</div>');
               loadJSON('data/tafsir-muyassar.json').then(function(tf){
@@ -390,5 +411,73 @@ function renderQuranText(n){
         });
       };
     });
+  });
+}
+
+
+/* ---------- مشاركة الآية كصورة ---------- */
+function shareAyahImage(text, ref){
+  var W = 1080, H = 1350;
+  var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  var x = cv.getContext('2d');
+  function draw(){
+    x.fillStyle = '#f6f1e6'; x.fillRect(0, 0, W, H);
+    x.strokeStyle = '#a9862a'; x.lineWidth = 10; x.strokeRect(46, 46, W - 92, H - 92);
+    x.direction = 'rtl'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillStyle = '#22304a';
+    x.font = '700 46px Amiri, serif';
+    var words = String(text).split(' '), lines = [], line = '';
+    for (var i = 0; i < words.length; i++){
+      var t = line ? line + ' ' + words[i] : words[i];
+      if (x.measureText(t).width > W - 220 && line){ lines.push(line); line = words[i]; } else line = t;
+    }
+    if (line) lines.push(line);
+    var lh = 82, top = H/2 - (lines.length - 1) * lh / 2 - 40;
+    x.font = '700 46px Amiri, serif';
+    lines.forEach(function(l, i){ x.fillText(l, W/2, top + i*lh); });
+    x.fillStyle = '#a9862a'; x.font = '600 34px Tajawal, sans-serif';
+    x.fillText(ref || '', W/2, top + lines.length*lh + 30);
+    x.fillStyle = '#6b7688'; x.font = '600 30px Tajawal, sans-serif';
+    x.fillText('صَلَوَات — رفيقك اليومي', W/2, H - 110);
+    cv.toBlob(function(blob){
+      if (!blob){ toast('تعذر إنشاء الصورة'); return; }
+      var file = new File([blob], 'ayah.png', { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })){
+        navigator.share({ files: [file], text: ref }).catch(function(){});
+      } else {
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = 'ayah.png';
+        document.body.appendChild(a); a.click(); a.remove();
+        toast('حُفظت الصورة');
+      }
+    }, 'image/png');
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw).catch(draw); else draw();
+}
+
+
+/* ---------- الترجمة (تُجلب مرة واحدة لكل سورة وتُخزَّن) ---------- */
+var TRANS_EDITIONS = [
+  { id: 'fr.hamidullah', label: 'الفرنسية — Hamidullah', dir: 'ltr' },
+  { id: 'en.sahih', label: 'الإنجليزية — Saheeh International', dir: 'ltr' }
+];
+function translationFor(n, a){
+  return Promise.all(TRANS_EDITIONS.map(function(ed){
+    var key = 'tr_' + ed.id + '_' + n, cached = store.get(key, null);
+    if (cached) return Promise.resolve({ ed: ed, txt: cached[a - 1] || '' });
+    return fetch('https://api.alquran.cloud/v1/surah/' + n + '/' + ed.id)
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        var arr = (j.data && j.data.ayahs || []).map(function(x){ return x.text; });
+        try { store.set(key, arr); } catch (e) {}
+        return { ed: ed, txt: arr[a - 1] || '' };
+      })
+      .catch(function(){ return { ed: ed, txt: '' }; });
+  })).then(function(list){
+    return list.map(function(o){
+      return '<div style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:6px;">' + o.ed.label + '</div>' +
+             '<div dir="' + o.ed.dir + '" style="margin-bottom:18px;line-height:1.8;font-size:15px;">' +
+             esc(o.txt || '—') + '</div>';
+    }).join('');
   });
 }
