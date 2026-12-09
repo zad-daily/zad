@@ -117,6 +117,7 @@ function renderQibla(){
     '<div class="qibla-wrap">' +
     '<div style="font-size:15px;">زاوية القبلة من الشمال: <b style="color:var(--gold);">'+Math.round(q)+'°</b></div>' +
     '<div class="compass"><div class="needle" id="needle" style="transform:rotate('+q+'deg);"></div><div class="kaaba"></div></div>' +
+    '<div class="muted" style="font-size:12px;">الشمال أعلى الدائرة · الكعبة عند السهم الذهبي</div>' +
     '<div class="muted" id="qibla-note" style="font-size:12.5px;padding:0 30px;line-height:2;">وجّه هاتفك نحو الشمال الجغرافي ثم در باتجاه السهم الذهبي.<br>مع مستشعر البوصلة يدور السهم تلقائيًا.</div>' +
     '<button class="btn small mt" id="qibla-enable">تفعيل البوصلة الحية</button></div>';
   function onOrient(e){
@@ -124,18 +125,31 @@ function renderQibla(){
     if (heading == null) return;
     var n = $('#needle'); if (n) n.style.transform = 'rotate(' + (q - heading) + 'deg)';
   }
-  $('#qibla-enable').onclick = function(){
+  var gotHeading = false;
+  var origOrient = onOrient;
+  function onOrientTracked(e){ if (e && (e.alpha != null || e.webkitCompassHeading != null)) gotHeading = true; origOrient(e); }
+  function startCompass(){
     if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function'){
       DeviceOrientationEvent.requestPermission().then(function(r){
-        if (r === 'granted'){ window.addEventListener('deviceorientation', qiblaHandler = onOrient); toast('البوبلة مفعّلة'); }
-        else toast('رُفض الإذن');
-      });
+        if (r === 'granted'){ window.addEventListener('deviceorientation', qiblaHandler = onOrientTracked); toast('البوصلة مفعّلة'); }
+        else toast('رُفض الإذن — استعمل الزاوية أعلاه');
+      }).catch(function(){ toast('تعذر تفعيل البوصلة'); });
+    } else if (window.DeviceOrientationEvent){
+      window.addEventListener('deviceorientationabsolute', qiblaHandler = onOrientTracked, true);
+      window.addEventListener('deviceorientation', qiblaHandler = onOrientTracked);
+      toast('البوصلة مفعّلة');
     } else {
-      window.addEventListener('deviceorientationabsolute', qiblaHandler = onOrient, true);
-      window.addEventListener('deviceorientation', qiblaHandler = onOrient);
-      toast('البوبلة مفعّلة');
+      toast('هذا الجهاز لا يدعم البوصلة');
     }
-  };
+    setTimeout(function(){
+      var note = $('#qibla-note');
+      if (!gotHeading && note){
+        note.innerHTML = 'لا يوجد مستشعر بوصلة متاح في هذا الجهاز.<br>وجّه الهاتف نحو الشمال ثم دُر بمقدار <b style="color:var(--gold)">' + Math.round(q) + '°</b> لبلوغ القبلة.';
+        var b = $('#qibla-enable'); if (b) b.textContent = 'إعادة محاولة البوصلة';
+      }
+    }, 2500);
+  }
+  $('#qibla-enable').onclick = startCompass;
 }
 
 /* ---------- القصص ---------- */
