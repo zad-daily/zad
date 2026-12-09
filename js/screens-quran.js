@@ -275,28 +275,36 @@ function drawMushaf(m, start){
       lo = Math.max(1, p - 1); hi = Math.min(MUSHAF_TOTAL, p + 1);
       el = $('.m-page[data-p="' + p + '"]', box);
     }
-    if (el) box.scrollTop = el.offsetTop;
+    if (el){
+      var y = el.getBoundingClientRect().top + window.scrollY - 80;
+      window.scrollTo(0, Math.max(0, y));
+    }
     cur = p; header();
   }
 
-  box.addEventListener('scroll', function(){
-    var top = box.scrollTop;
+  function onScroll(){
+    if (!document.body.contains(box)) { window.removeEventListener('scroll', onScroll); return; }
     var pages = $$('.m-page', box);
     var best = cur, bestD = 1e9;
+    var vh = window.innerHeight;
     pages.forEach(function(el){
-      var d = Math.abs(el.offsetTop - top);
+      var r = el.getBoundingClientRect();
+      var d = Math.abs(r.top - 90);
+      if (r.bottom < 0 || r.top > vh) d = 1e9;
       if (d < bestD){ bestD = d; best = parseInt(el.dataset.p, 10); }
     });
     if (best !== cur){ cur = best; header(); }
-    if (top + box.clientHeight > box.scrollHeight - 700 && hi < MUSHAF_TOTAL){
+    var docH = document.documentElement.scrollHeight;
+    if (window.scrollY + vh > docH - 900 && hi < MUSHAF_TOTAL){
       box.insertAdjacentHTML('beforeend', mushafPageHtml(hi + 1)); hi++;
     }
-    if (top < 700 && lo > 1){
-      var h0 = box.scrollHeight;
+    if (window.scrollY < 900 && lo > 1){
+      var h0 = document.documentElement.scrollHeight;
       box.insertAdjacentHTML('afterbegin', mushafPageHtml(lo - 1)); lo--;
-      box.scrollTop = top + (box.scrollHeight - h0);
+      window.scrollBy(0, document.documentElement.scrollHeight - h0);
     }
-  });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
 
   $('#mq-next').onclick = function(){ goTo(cur + 1); };
   $('#mq-prev').onclick = function(){ goTo(cur - 1); };
@@ -317,7 +325,10 @@ function drawMushaf(m, start){
   };
 
   var firstEl = $('.m-page[data-p="' + start + '"]', box);
-  if (firstEl) box.scrollTop = firstEl.offsetTop;
+  if (firstEl){
+    var y0 = firstEl.getBoundingClientRect().top + window.scrollY - 80;
+    window.scrollTo(0, Math.max(0, y0));
+  }
 }
 
 /* ---------- عرض الآيات (نص السورة) ---------- */
