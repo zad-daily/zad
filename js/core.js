@@ -334,7 +334,34 @@ var Player = {
     if (this.audio.paused) this.audio.play(); else this.audio.pause();
     this.render();
   },
-  stop: function(){ this.audio.pause(); this.audio.removeAttribute('src'); this.queue = null; this.render(); },
+  stop: function(){ this.audio.pause(); this.audio.removeAttribute('src'); this.queue = null; this.sleepAt = null; clearTimeout(this._sleepT); this.render(); },
+  sleepAt: null, _sleepT: null,
+  setSleep: function(min){
+    clearTimeout(this._sleepT);
+    var me = this;
+    if (!min){ this.sleepAt = null; toast('أُلغي مؤقّت النوم'); this.render(); return; }
+    this.sleepAt = Date.now() + min*60000;
+    this._sleepT = setTimeout(function(){
+      me.audio.pause(); me.sleepAt = null;
+      toast('توقّف التشغيل — تصبح على خير');
+      me.render();
+    }, min*60000);
+    toast('مؤقّت النوم: ' + min + ' دقيقة');
+    this.render();
+  },
+  sleepLeft: function(){
+    if (!this.sleepAt) return 0;
+    return Math.max(0, Math.round((this.sleepAt - Date.now())/60000));
+  },
+  sleepMenu: function(){
+    var me = this;
+    openSheet('<h3>مؤقّت النوم</h3>' +
+      [15,30,45,60].map(function(m){ return '<button class="sheet-act" data-sleep="'+m+'">إيقاف بعد '+m+' دقيقة</button>'; }).join('') +
+      '<button class="sheet-act" data-sleep="0">إلغاء المؤقّت</button>');
+    $$('#sheet [data-sleep]').forEach(function(b){
+      b.onclick = function(){ me.setSleep(parseInt(b.dataset.sleep,10)||0); closeSheet(); };
+    });
+  },
   render: function(){
     var p = $('#player');
     if (!this.queue){ p.classList.add('hidden'); return; }
@@ -348,14 +375,17 @@ var Player = {
         '<button class="pbtn" data-p="prev">' + ICONS.prev + '</button>') +
       '<button class="pbtn main" data-p="toggle">' + (playing ? ICONS.pause : ICONS.play) + '</button>' +
       (this.queue.ayah ? '' : '<button class="pbtn" data-p="next">' + ICONS.next + '</button>') +
+      '<button class="pbtn" data-p="sleep" aria-label="مؤقّت النوم">⏱</button>' +
       '<button class="pbtn" data-p="stop">✕</button>' +
-      '</div>';
+      '</div>' +
+      (this.sleepLeft() ? '<div class="psleep">إيقاف بعد ' + this.sleepLeft() + ' د</div>' : '');
     $$('#player .pbtn').forEach(function(b){
       b.onclick = function(){
         var a = b.dataset.p;
         if (a==='toggle') Player.toggle();
         else if (a==='next') Player.step(1);
         else if (a==='prev') Player.step(-1);
+        else if (a==='sleep') Player.sleepMenu();
         else Player.stop();
       };
     });
@@ -364,3 +394,31 @@ var Player = {
 Player.audio.addEventListener('ended', function(){ if (Player.queue && !Player.queue.ayah) Player.step(1); else Player.render(); });
 Player.audio.addEventListener('play', function(){ Player.render(); });
 Player.audio.addEventListener('pause', function(){ Player.render(); });
+
+
+/* ===== الورد اليومي: صفحات مقروءة + سلسلة أيام ===== */
+var Wird = {
+  key: function(){ var d = new Date(); return d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate(); },
+  yesterdayKey: function(){ var d = new Date(); d.setDate(d.getDate()-1); return d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate(); },
+  data: function(){ return store.get('wird', {day:'', pages:[], target:4, streak:0, best:0, lastDone:''}); },
+  save: function(d){ store.set('wird', d); },
+  touchPage: function(p){
+    var d = this.data(), t = this.key();
+    if (d.day !== t){ d.day = t; d.pages = []; }
+    if (d.pages.indexOf(p) < 0) d.pages.push(p);
+    if ((d.pages.length >= (d.target||4)) && d.lastDone !== t){
+      d.streak = (d.lastDone === this.yesterdayKey()) ? (d.streak||0)+1 : 1;
+      d.lastDone = t;
+      d.best = Math.max(d.best||0, d.streak);
+      toast('أتممت ورد اليوم — سلسلة ' + d.streak + ' يوم');
+    }
+    this.save(d);
+  },
+  today: function(){
+    var d = this.data();
+    return { pages: (d.day === this.key() ? d.pages.length : 0), target: d.target||4, streak: d.streak||0, best: d.best||0 };
+  },
+  setTarget: function(n){ var d = this.data(); d.target = Math.max(1, Math.min(604, n||4)); this.save(d); }
+};
+
+setInterval(function(){ if (Player.queue && Player.sleepAt) Player.render(); }, 30000);
