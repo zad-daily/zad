@@ -396,14 +396,25 @@ function drawMushaf(m, start){
     preload(lo - 1);
   }
 
+  // اتجاه التمرير يُقرأ من scrollY فقط (بلا قراءة تخطيط) حتى لا يُضاف ما فوق الصفحة أثناء النزول
+  var lastY = window.scrollY, goingUp = false, upLock = 0;
+  function onScrollDir(){
+    if (disposed) return;
+    var y = window.scrollY;
+    goingUp = y < lastY - 2;
+    lastY = y;
+  }
+  window.addEventListener('scroll', onScrollDir, { passive: true });
+
   if ('IntersectionObserver' in window){
     edgeIO = new IntersectionObserver(function(entries){
       if (disposed) return;
       entries.forEach(function(e){
         if (!e.isIntersecting) return;
-        if (e.target.id === 'm-bot') extendDown(); else extendUp();
+        if (e.target.id === 'm-bot') extendDown();
+        else if (goingUp && Date.now() - upLock > 300){ upLock = Date.now(); extendUp(); }
       });
-    }, { rootMargin: '1500px 0px 1500px 0px' });
+    }, { rootMargin: '1200px 0px 0px 0px' });
     edgeIO.observe($('#m-bot'));
     edgeIO.observe($('#m-top'));
   }
@@ -483,6 +494,7 @@ function drawMushaf(m, start){
       window.visualViewport.removeEventListener('resize', onZoom);
       window.visualViewport.removeEventListener('scroll', onZoom);
     }
+    window.removeEventListener('scroll', onScrollDir);
   };
 
   var firstEl = pageEl(start);
