@@ -223,18 +223,27 @@ function mushafMapData(){
 }
 // داخل تطبيق الأندرويد: الصفحات مضمّنة في التطبيق (mushaf/<n>.webp) وتعمل من أول تشغيل بدون إنترنت
 var MUSHAF_LOCAL = (function(){ try { return !!window.ZadNative; } catch(e){ return false; } })();
-function mushafUrl(p){ return MUSHAF_LOCAL ? ('mushaf/' + p + '.webp') : (MUSHAF_CDN + p + '.jpg'); }
+var MUSHAF_PAGES = 'https://zad-daily.github.io/quran-hd/';
+function mushafUrl(p){ return MUSHAF_PAGES + 'b/' + p + '.webp'; }
+// نسخة عالية الدقة (٢٢٠٠px) تُحمّل عند التكبير أو عند السكون، بنفس خط المصحف
+function mushafHdUrl(p){ return MUSHAF_PAGES + 'h/' + p + '.webp'; }
 function mushafImgError(img){
-  if (!img || img.dataset.fb === '1') return;
-  img.dataset.fb = '1';
-  var p = img.closest('.m-page');
-  if (p) img.src = MUSHAF_CDN + p.dataset.p + '.jpg';
+  if (!img) return;
+  var page = img.closest('.m-page');
+  if (!page) return;
+  var n = page.dataset.p, step = img.dataset.fb || '0';
+  // داخل التطبيق: الصفحات المضمّنة (تعمل بلا إنترنت) ثم نسخة الشبكة القديمة
+  if (step === '0' && MUSHAF_LOCAL){ img.dataset.fb = '1'; img.src = 'mushaf/' + n + '.webp'; return; }
+  if (step !== '2'){ img.dataset.fb = '2'; img.src = MUSHAF_CDN + n + '.jpg'; }
 }
 
-function mushafPageHtml(p){
+function mushafPageHtml(p, eager){
   if (p < 1 || p > MUSHAF_TOTAL) return '';
   return '<div class="m-page" data-p="' + p + '">' +
-    '<img src="' + mushafUrl(p) + '" alt="صفحة ' + p + '" loading="lazy" decoding="async" onerror="mushafImgError(this)">' +
+    '<img class="m-img" src="' + mushafUrl(p) + '" alt="صفحة ' + p + '" ' +
+      (eager ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"') +
+      ' decoding="async" onerror="mushafImgError(this)">' +
+    '<img class="m-hd" alt="" aria-hidden="true" decoding="async">' +
     '<span class="m-num">' + p + '</span></div>';
 }
 
@@ -252,13 +261,19 @@ function renderQuranReader(n, page){
   });
 }
 
+/* قارئ المصحف: تمرير عمودي سلس + صور عالية الدقة عند التكبير
+   - بلا scroll-snap وبلا قراءة تخطيط عند كل حدث تمرير (IntersectionObserver بدلًا منه)
+   - ارتفاع الصفحة محجوز مسبقًا بنسبة الصورة، فلا إعادة تخطيط أثناء التمرير
+   - طبقة صورة عالية الدقة للصفحة المعروضة عند التكبير أو عند السكون */
 function drawMushaf(m, start){
+  if (window.__mushafCleanup) { try { window.__mushafCleanup(); } catch(e){} }
   var v = $('#view');
   document.body.classList.add('immersive');
-  document.documentElement.classList.add('m-snap');
+  document.documentElement.classList.remove('m-snap');
+
   var lo = Math.max(1, start - 1), hi = Math.min(MUSHAF_TOTAL, start + 1);
   var html = '';
-  for (var p = lo; p <= hi; p++) html += mushafPageHtml(p);
+  for (var p = lo; p <= hi; p++) html += mushafPageHtml(p, p === start);
 
   v.innerHTML =
     '<div class="mushaf-head" id="m-head">' +
@@ -269,7 +284,10 @@ function drawMushaf(m, start){
       '</div>' +
       '<button class="btn ghost small" id="mq-index">فهرس السور</button>' +
     '</div>' +
-    '<div class="mushaf" id="mushaf">' + html + '</div>' +
+    '<div class="mushaf" id="mushaf">' +
+      '<div class="m-sentinel" id="m-top"></div>' + html +
+      '<div class="m-sentinel" id="m-bot"></div>' +
+    '</div>' +
     '<div class="mushaf-bar" id="m-bar">' +
       '<button class="mbtn" id="mq-next">التالية ›</button>' +
       '<button class="mpos" id="mq-pos">' + start + ' / ' + MUSHAF_TOTAL + '</button>' +
@@ -280,6 +298,11 @@ function drawMushaf(m, start){
   var box = $('#mushaf');
   var cur = start;
   var names = null;
+  var ratios = new Map();
+  var hdDone = {}, hdBusy = {};
+  var hdTimer = null;
+  var disposed = false;
+  var pageIO = null, edgeIO = null;
 
   function header(){
     var sub = $('#mq-sub'), pos = $('#mq-pos'), fl = $('#m-float');
@@ -297,43 +320,111 @@ function drawMushaf(m, start){
   header();
   quranData().then(function(d){ names = d.surahs.map(function(s){ return s.name; }); header(); }).catch(function(){});
 
-  function goTo(p){
-    p = Math.max(1, Math.min(MUSHAF_TOTAL, p));
-    var el = $('.m-page[data-p="' + p + '"]', box);
-    if (!el){
-      var h = '';
-      for (var q = Math.max(1, p - 1); q <= Math.min(MUSHAF_TOTAL, p + 1); q++) h += mushafPageHtml(q);
-      box.innerHTML = h;
-      lo = Math.max(1, p - 1); hi = Math.min(MUSHAF_TOTAL, p + 1);
-      el = $('.m-page[data-p="' + p + '"]', box);
-    }
-    if (el) window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + window.scrollY));
-    cur = p; header();
+  function pageEl(p){ return $('.m-page[data-p="' + p + '"]', box); }
+
+  /* ---------- الصور عالية الدقة ---------- */
+  function wantHd(p){
+    if (!p || p < 1 || p > MUSHAF_TOTAL) return;
+    if (hdDone[p] || hdBusy[p]) return;
+    var el = pageEl(p);
+    if (!el) return;
+    var layer = el.querySelector('.m-hd');
+    if (!layer) return;
+    hdBusy[p] = 1;
+    var im = new Image();
+    im.onload = function(){
+      hdBusy[p] = 0;
+      if (disposed || !document.body.contains(el)) return;
+      layer.src = im.src;
+      hdDone[p] = 1;
+      requestAnimationFrame(function(){ layer.classList.add('on'); });
+    };
+    im.onerror = function(){ hdBusy[p] = 0; };
+    im.src = mushafHdUrl(p);
+  }
+  function scheduleHd(){
+    clearTimeout(hdTimer);
+    hdTimer = setTimeout(function(){
+      if (disposed) return;
+      wantHd(cur); wantHd(cur + 1); wantHd(cur - 1);
+    }, 650);
+  }
+  function onZoom(){
+    if (disposed) return;
+    var vv = window.visualViewport;
+    if (((vv && vv.scale) || 1) > 1.08){ wantHd(cur); wantHd(cur + 1); wantHd(cur - 1); }
   }
 
-  function onScroll(){
-    if (!document.body.contains(box)) { window.removeEventListener('scroll', onScroll); return; }
-    var pages = $$('.m-page', box);
-    var best = cur, bestD = 1e9;
-    var vh = window.innerHeight;
-    pages.forEach(function(el){
-      var r = el.getBoundingClientRect();
-      var d = Math.abs(r.top);
-      if (r.bottom < 0 || r.top > vh) d = 1e9;
-      if (d < bestD){ bestD = d; best = parseInt(el.dataset.p, 10); }
-    });
-    if (best !== cur){ cur = best; header(); }
-    var docH = document.documentElement.scrollHeight;
-    if (window.scrollY + vh > docH - 1200 && hi < MUSHAF_TOTAL){
-      box.insertAdjacentHTML('beforeend', mushafPageHtml(hi + 1)); hi++;
-    }
-    if (window.scrollY < 1200 && lo > 1){
-      var h0 = document.documentElement.scrollHeight;
-      box.insertAdjacentHTML('afterbegin', mushafPageHtml(lo - 1)); lo--;
-      window.scrollBy(0, document.documentElement.scrollHeight - h0);
-    }
+  /* ---------- الصفحة الحالية بلا قراءة تخطيط عند كل تمرير ---------- */
+  if ('IntersectionObserver' in window){
+    pageIO = new IntersectionObserver(function(entries){
+      if (disposed) return;
+      entries.forEach(function(e){ ratios.set(e.target, e.isIntersecting ? e.intersectionRatio : 0); });
+      var best = null, bestR = 0;
+      ratios.forEach(function(r, el){ if (r > bestR){ bestR = r; best = el; } });
+      if (best && best.dataset.p){
+        var p = parseInt(best.dataset.p, 10);
+        if (p && p !== cur){ cur = p; header(); scheduleHd(); }
+      }
+    }, { threshold: [0, 0.1, 0.25, 0.4, 0.6, 0.8, 1] });
   }
-  window.addEventListener('scroll', onScroll, { passive: true });
+  function watchPage(el){ if (el && pageIO) pageIO.observe(el); }
+  $$('.m-page', box).forEach(watchPage);
+
+  /* ---------- تحميل الصفحات التالية/السابقة عند الاقتراب من الحافة ---------- */
+  function preload(p){ if (p >= 1 && p <= MUSHAF_TOTAL){ var i = new Image(); i.src = mushafUrl(p); } }
+
+  function extendDown(){
+    if (disposed || hi >= MUSHAF_TOTAL) return;
+    var p = hi + 1;
+    var bot = $('#m-bot'); if (!bot) return;
+    bot.insertAdjacentHTML('beforebegin', mushafPageHtml(p));
+    hi = p;
+    watchPage(pageEl(p));
+    preload(hi + 1);
+  }
+  function extendUp(){
+    if (disposed || lo <= 1) return;
+    var q = lo - 1;
+    var top = $('#m-top'); if (!top) return;
+    var before = document.documentElement.scrollHeight;
+    top.insertAdjacentHTML('afterend', mushafPageHtml(q));
+    lo = q;
+    watchPage(pageEl(q));
+    var after = document.documentElement.scrollHeight;
+    if (after !== before) window.scrollBy(0, after - before);
+    preload(lo - 1);
+  }
+
+  if ('IntersectionObserver' in window){
+    edgeIO = new IntersectionObserver(function(entries){
+      if (disposed) return;
+      entries.forEach(function(e){
+        if (!e.isIntersecting) return;
+        if (e.target.id === 'm-bot') extendDown(); else extendUp();
+      });
+    }, { rootMargin: '1500px 0px 1500px 0px' });
+    edgeIO.observe($('#m-bot'));
+    edgeIO.observe($('#m-top'));
+  }
+
+  /* ---------- تنقّل ---------- */
+  function goTo(p){
+    p = Math.max(1, Math.min(MUSHAF_TOTAL, p));
+    var el = pageEl(p);
+    if (!el){
+      var h = '';
+      for (var q = Math.max(1, p - 1); q <= Math.min(MUSHAF_TOTAL, p + 1); q++) h += mushafPageHtml(q, q === p);
+      box.innerHTML = '<div class="m-sentinel" id="m-top"></div>' + h + '<div class="m-sentinel" id="m-bot"></div>';
+      lo = Math.max(1, p - 1); hi = Math.min(MUSHAF_TOTAL, p + 1);
+      if (pageIO) pageIO.disconnect();
+      $$('.m-page', box).forEach(watchPage);
+      if (edgeIO){ edgeIO.disconnect(); edgeIO.observe($('#m-bot')); edgeIO.observe($('#m-top')); }
+      el = pageEl(p);
+    }
+    if (el) window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + window.scrollY));
+    cur = p; header(); scheduleHd();
+  }
 
   $('#mq-next').onclick = function(){ goTo(cur + 1); };
   $('#mq-prev').onclick = function(){ goTo(cur - 1); };
@@ -368,7 +459,7 @@ function drawMushaf(m, start){
     });
   };
 
-  // نقرة واحدة على الصفحة تُظهر/تُخفي الواجهة
+  /* نقرة واحدة على الصفحة تُظهر/تُخفي الواجهة */
   var t0 = 0, x0 = 0, y0 = 0;
   box.addEventListener('pointerdown', function(e){ t0 = Date.now(); x0 = e.clientX; y0 = e.clientY; });
   box.addEventListener('pointerup', function(e){
@@ -378,8 +469,25 @@ function drawMushaf(m, start){
     if (dt < 350 && dx < 12 && dy < 12) document.body.classList.toggle('chrome-on');
   });
 
-  var firstEl = $('.m-page[data-p="' + start + '"]', box);
+  if (window.visualViewport){
+    window.visualViewport.addEventListener('resize', onZoom);
+    window.visualViewport.addEventListener('scroll', onZoom);
+  }
+
+  window.__mushafCleanup = function(){
+    disposed = true;
+    clearTimeout(hdTimer);
+    if (pageIO) pageIO.disconnect();
+    if (edgeIO) edgeIO.disconnect();
+    if (window.visualViewport){
+      window.visualViewport.removeEventListener('resize', onZoom);
+      window.visualViewport.removeEventListener('scroll', onZoom);
+    }
+  };
+
+  var firstEl = pageEl(start);
   if (firstEl) window.scrollTo(0, Math.max(0, firstEl.getBoundingClientRect().top + window.scrollY));
+  scheduleHd();
 }
 
 /* ---------- بطاقة الآية: تفسير، ترجمة، نسخ، مشاركة، استماع ---------- */
