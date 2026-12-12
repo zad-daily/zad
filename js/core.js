@@ -198,10 +198,10 @@ RECITERS.push(
   {id:'muaiqly', name:'ماهر المعيقلي', riwaya:'حفص عن عاصم', base:'https://cdn.mp3quran.net/audio/maher-muaiqly/r1/', all:true},
   {id:'kouchi', name:'العيون الكوشي', riwaya:'ورش عن نافع — مغربي', base:'https://cdn.mp3quran.net/audio/laayoun-kouchi/r1/', all:true},
   {id:'alijaber', name:'علي جابر', riwaya:'حفص عن عاصم', base:'https://cdn.mp3quran.net/audio/ali-jaber/r1/', all:true},
-  {id:'jabery', name:'محمد الجابري الحياني', riwaya:'ورش عن نافع — مغربي', base:'https://archive.org/download/MohamedAljaberyAlhiani/', arch:true, all:true}
+  {id:'benkirane', name:'عبد المجيب بنكيران', riwaya:'ورش عن نافع — مغربي', base:'https://cdn.mp3quran.net/audio/abdelmoujib-benkirane/r1/', all:true}
 );
 function reciterHas(r, n){ return r.all || r.surahs.indexOf(n) > -1; }
-function surahUrl(r, n){ return r.arch ? r.base + 'sura_' + n + '_64kb.mp3' : r.base + String(n).padStart(3,'0') + '.mp3'; }
+function surahUrl(r, n){ return r.base + String(n).padStart(3,'0') + '.mp3'; }
 
 
 /* ===== التحميل للاستماع بدون إنترنت (Cache API) ===== */
