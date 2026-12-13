@@ -224,7 +224,9 @@ function mushafMapData(){
 // داخل تطبيق الأندرويد: الصفحات مضمّنة في التطبيق (mushaf/<n>.webp) وتعمل من أول تشغيل بدون إنترنت
 var MUSHAF_LOCAL = (function(){ try { return !!window.ZadNative; } catch(e){ return false; } })();
 var MUSHAF_PAGES = 'https://zad-daily.github.io/quran-hd/';
-function mushafUrl(p){ return MUSHAF_PAGES + 'b/' + p + '.webp'; }
+function mushafNetUrl(p){ return MUSHAF_PAGES + 'b/' + p + '.webp'; }
+// داخل التطبيق: الصفحة المضمّنة تظهر فورًا (لا فراغ أثناء انتظار الشبكة)، ثم تُرقّى للنسخة الأوضح
+function mushafUrl(p){ return MUSHAF_LOCAL ? ('mushaf/' + p + '.webp') : mushafNetUrl(p); }
 // نسخة عالية الدقة (٢٢٠٠px) تُحمّل عند التكبير أو عند السكون، بنفس خط المصحف
 function mushafHdUrl(p){ return MUSHAF_PAGES + 'h/' + p + '.webp'; }
 function mushafImgError(img){
@@ -325,24 +327,47 @@ function drawMushaf(m, start){
   function pageEl(p){ return $('.m-page[data-p="' + p + '"]', box); }
 
   /* ---------- الصور عالية الدقة ---------- */
+  function loadLayer(p, url, done){
+    var el = pageEl(p);
+    if (!el) return;
+    var layer = el.querySelector('.m-hd');
+    if (!layer) return;
+    var im = new Image();
+    im.onload = function(){
+      if (disposed || !document.body.contains(el)) return;
+      layer.src = im.src;
+      requestAnimationFrame(function(){ layer.classList.add('on'); });
+      if (done) done();
+    };
+    im.onerror = function(){ if (done) done(); };
+    im.src = url;
+  }
   function wantHd(p){
     if (!p || p < 1 || p > MUSHAF_TOTAL) return;
     if (hdDone[p] || hdBusy[p]) return;
     var el = pageEl(p);
     if (!el) return;
-    var layer = el.querySelector('.m-hd');
-    if (!layer) return;
     hdBusy[p] = 1;
-    var im = new Image();
-    im.onload = function(){
-      hdBusy[p] = 0;
-      if (disposed || !document.body.contains(el)) return;
-      layer.src = im.src;
-      hdDone[p] = 1;
-      requestAnimationFrame(function(){ layer.classList.add('on'); });
-    };
-    im.onerror = function(){ hdBusy[p] = 0; };
-    im.src = mushafHdUrl(p);
+    if (MUSHAF_LOCAL){
+      // التطبيق: أولًا النسخة المتوسطة من الشبكة، ثم النسخة الحادة عند التكبير
+      loadLayer(p, mushafNetUrl(p), function(){
+        hdBusy[p] = 0; hdDone[p] = 1;
+        if (zoomNow() > 1.08) wantSharp(p);
+      });
+    } else {
+      loadLayer(p, mushafHdUrl(p), function(){ hdBusy[p] = 0; hdDone[p] = 1; });
+    }
+  }
+  function wantSharp(p){
+    if (!MUSHAF_LOCAL || !p) return;
+    var el = pageEl(p);
+    if (!el || el.dataset.sharp === '1') return;
+    el.dataset.sharp = '1';
+    loadLayer(p, mushafHdUrl(p));
+  }
+  function zoomNow(){
+    var vv = window.visualViewport;
+    return (vv && vv.scale) || 1;
   }
   function scheduleHd(){
     clearTimeout(hdTimer);
@@ -353,8 +378,10 @@ function drawMushaf(m, start){
   }
   function onZoom(){
     if (disposed) return;
-    var vv = window.visualViewport;
-    if (((vv && vv.scale) || 1) > 1.08){ wantHd(cur); wantHd(cur + 1); wantHd(cur - 1); }
+    if (zoomNow() > 1.08){
+      wantHd(cur); wantHd(cur + 1); wantHd(cur - 1);
+      if (MUSHAF_LOCAL){ wantSharp(cur); wantSharp(cur + 1); wantSharp(cur - 1); }
+    }
   }
 
   /* ---------- الصفحة الحالية بلا قراءة تخطيط عند كل تمرير ---------- */
