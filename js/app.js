@@ -64,10 +64,10 @@ setInterval(function(){
       var key = p.k + t.toDateString();
       if (Math.abs(now - t) < 45000 && lastNotified !== key){
         lastNotified = key;
-        if ('Notification' in window && Notification.permission === 'granted'){
+        if (!window.ZadNative && 'Notification' in window && Notification.permission === 'granted'){
           new Notification('حان الآن وقت صلاة ' + p.n, {body: 'تقبّل الله طاعتكم', icon: 'icons/icon-192.png'});
         }
-        if (store.get('adhan_play', true)){
+        if (!window.ZadNative && store.get('adhan_play', true)){
           var a = new Audio('assets/adhan' + store.get('adhan','6') + '.mp3');
           a.play().catch(function(){});
         }
