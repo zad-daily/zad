@@ -237,9 +237,11 @@ function mushafImgError(img){
   if (step !== '2'){ img.dataset.fb = '2'; img.src = MUSHAF_CDN + n + '.jpg'; }
 }
 
+// نسبة ارتفاع صفحة المصحف (عرض/ارتفاع = 2600/4206) — تُحجز بارتفاع وهمي حتى تعمل في كل إصدارات WebView
+var MUSHAF_RATIO = '161.77%';
 function mushafPageHtml(p, eager){
   if (p < 1 || p > MUSHAF_TOTAL) return '';
-  return '<div class="m-page" data-p="' + p + '">' +
+  return '<div class="m-page" data-p="' + p + '" style="padding-top:' + MUSHAF_RATIO + '">' +
     '<img class="m-img" src="' + mushafUrl(p) + '" alt="صفحة ' + p + '" ' +
       (eager ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"') +
       ' decoding="async" onerror="mushafImgError(this)">' +
@@ -498,7 +500,23 @@ function drawMushaf(m, start){
   };
 
   var firstEl = pageEl(start);
-  if (firstEl) window.scrollTo(0, Math.max(0, firstEl.getBoundingClientRect().top + window.scrollY));
+  var autoPosUntil = Date.now() + 1600;
+  function positionToStart(){
+    if (disposed || !firstEl || !document.body.contains(firstEl)) return;
+    if (Date.now() > autoPosUntil) return;
+    window.scrollTo(0, Math.max(0, firstEl.getBoundingClientRect().top + window.scrollY));
+  }
+  positionToStart();
+  requestAnimationFrame(positionToStart);
+  setTimeout(positionToStart, 120);
+  setTimeout(positionToStart, 400);
+  setTimeout(positionToStart, 900);
+  window.addEventListener('load', positionToStart, { once: true });
+  ['wheel', 'touchstart', 'pointerdown'].forEach(function(ev){
+    window.addEventListener(ev, function(){ autoPosUntil = 0; }, { once: true, passive: true });
+  });
+  var startImg = firstEl && firstEl.querySelector('.m-img');
+  if (startImg && !startImg.complete) startImg.addEventListener('load', positionToStart, { once: true });
   scheduleHd();
 }
 
